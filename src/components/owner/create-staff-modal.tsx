@@ -9,6 +9,7 @@ import {
   PasswordChecklist,
   isPasswordStrong,
 } from "@/components/password-checklist";
+import { GreenhouseSelector } from "./greenhouse-selector";
 
 type StaffRole = Extract<
   Role,
@@ -20,8 +21,6 @@ const STAFF_ROLE_OPTIONS: readonly { value: StaffRole; label: string }[] = [
   { value: "AGRONOMIST", label: "Agronomist" },
   { value: "GREENHOUSE_TECH", label: "Greenhouse Technician" },
 ];
-
-const INDIVIDUAL_GREENHOUSES = ["GH-01", "GH-02", "GH-03", "GH-04"] as const;
 
 function pickRandomChar(charset: string): string {
   if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
@@ -87,7 +86,6 @@ export function CreateStaffModal({
   }, [phone]);
 
   const phoneInvalid = phone.trim().length > 0 && !normalizedPhone;
-  const allSelected = selectedGreenhouses.includes("ALL");
 
   useEffect(() => {
     if (!open) return;
@@ -120,20 +118,6 @@ export function CreateStaffModal({
     if (submitting) return;
     resetForm();
     onClose();
-  }
-
-  function toggleAllGreenhouses() {
-    setSelectedGreenhouses((prev) => (prev.includes("ALL") ? [] : ["ALL"]));
-  }
-
-  function toggleIndividualGreenhouse(code: string) {
-    setSelectedGreenhouses((prev) => {
-      const withoutAll = prev.filter((item) => item !== "ALL");
-      if (withoutAll.includes(code)) {
-        return withoutAll.filter((item) => item !== code);
-      }
-      return [...withoutAll, code];
-    });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -201,7 +185,7 @@ export function CreateStaffModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs dark:bg-slate-950/75 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-staff-modal-title"
@@ -211,48 +195,59 @@ export function CreateStaffModal({
         }
       }}
     >
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-emerald-100 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-emerald-100 bg-white px-5 py-4 sm:px-6">
-          <div className="min-w-0">
-            <h2
-              id="create-staff-modal-title"
-              className="text-lg font-bold text-slate-900"
+      <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-emerald-950/[0.08] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg sm:rounded-2xl">
+        <div className="shrink-0 border-b border-emerald-950/[0.08] bg-white px-4 pt-2.5 pb-3.5 dark:border-slate-800 dark:bg-slate-900 sm:px-6 sm:py-4">
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2
+                id="create-staff-modal-title"
+                className="text-lg font-bold text-slate-900 dark:text-slate-100"
+              >
+                Create Staff Account
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Creates a PENDING HAIQ-STF account and sends a 24h email
+                verification link.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={submitting}
+              aria-label="Close modal"
+              className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer disabled:opacity-50"
             >
-              Create Staff Account
-            </h2>
-            <p className="text-xs text-slate-500">
-              Creates a PENDING HAIQ-STF account and sends a 24h email
-              verification link.
-            </p>
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={submitting}
-            aria-label="Close modal"
-            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer disabled:opacity-50"
-          >
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6" noValidate>
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+          noValidate
+        >
+          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {errorMessage ? (
             <div
               role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200"
             >
               {errorMessage}
             </div>
@@ -261,7 +256,7 @@ export function CreateStaffModal({
           <div>
             <label
               htmlFor="staff-name"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               Full name
             </label>
@@ -275,7 +270,7 @@ export function CreateStaffModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nimali Jayawardena"
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
             />
           </div>
 
@@ -283,7 +278,7 @@ export function CreateStaffModal({
             <div>
               <label
                 htmlFor="staff-email"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
                 Email address
               </label>
@@ -298,16 +293,19 @@ export function CreateStaffModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="staff@harvestaiq.lk"
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="staff-phone"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
-                Phone <span className="text-slate-400">(optional)</span>
+                Phone{" "}
+                <span className="text-slate-400 dark:text-slate-500">
+                  (optional)
+                </span>
               </label>
               <input
                 id="staff-phone"
@@ -320,18 +318,18 @@ export function CreateStaffModal({
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0771234567"
                 aria-invalid={phoneInvalid}
-                className={`w-full min-h-[44px] rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-100 sm:text-sm ${
+                className={`w-full min-h-[44px] rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-100 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800 sm:text-sm ${
                   phoneInvalid
-                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
-                    : "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20"
+                    ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500"
+                    : "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20 dark:border-slate-700 dark:focus:border-emerald-500"
                 }`}
               />
               {phoneInvalid ? (
-                <p className="mt-1 text-xs text-rose-600">
+                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                   Use 07XXXXXXXX or +947XXXXXXXX.
                 </p>
               ) : normalizedPhone ? (
-                <p className="mt-1 text-xs text-emerald-700">
+                <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
                   Normalized: <span className="font-mono">{normalizedPhone}</span>
                 </p>
               ) : null}
@@ -341,7 +339,7 @@ export function CreateStaffModal({
           <div>
             <label
               htmlFor="staff-role"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               Staff role
             </label>
@@ -351,7 +349,7 @@ export function CreateStaffModal({
               disabled={submitting}
               value={role}
               onChange={(e) => setRole(e.target.value as StaffRole)}
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
             >
               {STAFF_ROLE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -365,7 +363,7 @@ export function CreateStaffModal({
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="staff-password"
-                className="block text-sm font-medium text-slate-700"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
                 Temporary password
               </label>
@@ -373,7 +371,7 @@ export function CreateStaffModal({
                 type="button"
                 disabled={submitting}
                 onClick={() => setPassword(generateStrongPassword())}
-                className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
               >
                 Generate Strong Password
               </button>
@@ -390,66 +388,19 @@ export function CreateStaffModal({
             <PasswordChecklist password={password} />
           </div>
 
-          <div>
-            <span className="mb-2 block text-sm font-medium text-slate-700">
-              Assigned greenhouses
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <label
-                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors select-none ${
-                  allSelected
-                    ? "border-emerald-600 bg-emerald-600 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={toggleAllGreenhouses}
-                  disabled={submitting}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
-                />
-                <span>ALL Greenhouses</span>
-              </label>
-
-              {INDIVIDUAL_GREENHOUSES.map((gh) => {
-                const checked = !allSelected && selectedGreenhouses.includes(gh);
-                return (
-                  <label
-                    key={gh}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors select-none ${
-                      allSelected
-                        ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
-                        : checked
-                        ? "cursor-pointer border-emerald-600 bg-emerald-50 text-emerald-800"
-                        : "cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-emerald-50"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={submitting || allSelected}
-                      onChange={() => toggleIndividualGreenhouse(gh)}
-                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 disabled:opacity-50"
-                    />
-                    <span>{gh}</span>
-                  </label>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500">
-              {allSelected
-                ? "ALL grants access across all current and future greenhouses."
-                : "Select individual greenhouse bays or choose ALL."}
-            </p>
+          <GreenhouseSelector
+            selectedGreenhouses={selectedGreenhouses}
+            onChange={setSelectedGreenhouses}
+            disabled={submitting}
+          />
           </div>
 
-          <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <div className="shrink-0 flex flex-col-reverse gap-2.5 border-t border-emerald-950/[0.08] bg-white/95 px-4 py-3 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 sm:flex-row sm:justify-end sm:px-6 sm:py-4">
             <button
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

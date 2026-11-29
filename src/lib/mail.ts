@@ -120,32 +120,31 @@ function renderEmailLayout({
 </html>`;
 }
 
-async function deliverEmail({
-  to,
-  subject,
-  text,
-  html,
-  fallbackLabel,
-  actionUrl,
-}: DeliverEmailOptions): Promise<void> {
+function createSmtpTransporter() {
   const smtp = getSmtpConfig();
-
   if (!smtp.email || !smtp.password || !smtp.from) {
-    console.info(
-      `[HarvestAIQ Mail] SMTP credentials are not configured. ${fallbackLabel} URL for ${to}: ${actionUrl}`
-    );
-    return;
+    return null;
   }
 
-  const transporter = nodemailer.createTransport({
-    host: smtp.host,
-    port: smtp.port,
-    secure: smtp.port === 465,
-    auth: {
-      user: smtp.email,
-      pass: smtp.password,
-    },
-  });
+  return {
+    smtp,
+    transporter: nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.port === 465,
+      auth: {
+        user: smtp.email,
+        pass: smtp.password,
+      },
+    }),
+  };
+}
+
+async function deliverEmailWithTransport(
+  transportContext: NonNullable<ReturnType<typeof createSmtpTransporter>>,
+  { to, subject, text, html }: Pick<DeliverEmailOptions, "to" | "subject" | "text" | "html">
+): Promise<void> {
+  const { smtp, transporter } = transportContext;
 
   try {
     await transporter.sendMail({
@@ -174,6 +173,31 @@ async function deliverEmail({
     });
     throw error;
   }
+}
+
+async function deliverEmail({
+  to,
+  subject,
+  text,
+  html,
+  fallbackLabel,
+  actionUrl,
+}: DeliverEmailOptions): Promise<void> {
+  const transportContext = createSmtpTransporter();
+
+  if (!transportContext) {
+    console.info(
+      `[HarvestAIQ Mail] SMTP credentials are not configured. ${fallbackLabel} URL for ${to}: ${actionUrl}`
+    );
+    return;
+  }
+
+  await deliverEmailWithTransport(transportContext, {
+    to,
+    subject,
+    text,
+    html,
+  });
 }
 
 /**
@@ -287,4 +311,189 @@ export async function sendStaffWelcomeEmail(
         "Your account status will remain PENDING until your email address is verified. If you were not expecting this account, please contact your HarvestAIQ administrator.",
     }),
   });
+}
+
+export interface AutoSkippedDateAlertItem {
+  logDate: string;
+  fertilizerName: string | null;
+  fertilizerSkipped: boolean;
+  nutrientName: string | null;
+  nutrientSkipped: boolean;
+  chemicalLabel: string | null;
+  chemicalSkipped: boolean;
+  isHarvestDay: boolean;
+}
+
+export interface RoutineAutoSkipEmailRecipient {
+  email: string;
+  name?: string | null;
+  role: string;
+}
+
+export interface SendRoutineAutoSkipEmailInput {
+  greenhouseId: string;
+  greenhouseCode: string;
+  greenhouseName: string;
+  cropCycleId: string;
+  cycleCode: string;
+  cropName: string;
+  cropVariety?: string | null;
+  skippedDates: AutoSkippedDateAlertItem[];
+  recipients: RoutineAutoSkipEmailRecipient[];
+}
+
+function formatRoutineDateWithDay(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+function formatSkippedItemsSummary(item: AutoSkippedDateAlertItem): string {
+  const parts: string[] = [];
+  if (item.fertilizerSkipped && item.fertilizerName) {
+    parts.push(`Fertilizer: ${item.fertilizerName}`);
+  }
+  if (item.nutrientSkipped && item.nutrientName) {
+    parts.push(`Nutrient: ${item.nutrientName}`);
+  }
+  if (item.chemicalSkipped && item.chemicalLabel) {
+    parts.push(`Chemical: ${item.chemicalLabel}`);
+  }
+  if (item.isHarvestDay) {
+    parts.push("Scheduled Harvest Day");
+  }
+  return parts.length > 0 ? parts.join(" • ") : "Scheduled daily routine";
+}
+
+/**
+ * Sends a branded HarvestAIQ alert email to assigned Farm Managers and Owner Admins
+ * when overdue Crop Cycle routine dates are automatically marked as SKIPPED.
+ */
+export async function sendRoutineAutoSkipEmail(
+  input: SendRoutineAutoSkipEmailInput
+): Promise<void> {
+  if (input.skippedDates.length === 0 || input.recipients.length === 0) {
+    return;
+  }
+
+  const sortedDates = [...input.skippedDates].sort((a, b) =>
+    a.logDate.localeCompare(b.logDate)
+  );
+  const firstDate = sortedDates[0].logDate;
+  const lastDate = sortedDates[sortedDates.length - 1].logDate;
+  const subjectDateLabel =
+    sortedDates.length === 1 ? firstDate : `${firstDate} to ${lastDate}`;
+
+  const subject = `[HarvestAIQ Alert] Auto-Skipped Routine — ${input.greenhouseCode} (${input.cycleCode} • ${subjectDateLabel})`;
+  const cropDisplay = input.cropVariety
+    ? `${input.cropName} (${input.cropVariety})`
+    : input.cropName;
+
+  const missedDatesRowsHtml = sortedDates
+    .map((item) => {
+      const formattedDate = formatRoutineDateWithDay(item.logDate);
+      const skippedTags: string[] = [];
+      if (item.fertilizerSkipped && item.fertilizerName) {
+        skippedTags.push(
+          `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;font-weight:600;">Fertilizer: ${escapeHtml(item.fertilizerName)} (SKIPPED)</span>`
+        );
+      }
+      if (item.nutrientSkipped && item.nutrientName) {
+        skippedTags.push(
+          `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:#f0f9ff;border:1px solid #bae6fd;color:#075985;font-size:12px;font-weight:600;">Nutrient: ${escapeHtml(item.nutrientName)} (SKIPPED)</span>`
+        );
+      }
+      if (item.chemicalSkipped && item.chemicalLabel) {
+        skippedTags.push(
+          `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;font-weight:600;">${escapeHtml(item.chemicalLabel)} (SKIPPED)</span>`
+        );
+      }
+      if (item.isHarvestDay) {
+        skippedTags.push(
+          `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:999px;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;font-size:12px;font-weight:600;">Harvest Day</span>`
+        );
+      }
+
+      return `
+        <tr>
+          <td style="padding: 10px 12px; border-top: 1px solid #e2e8f0; vertical-align: top;">
+            <div style="font-size: 13px; font-weight: 700; color: #0f172a;">${escapeHtml(formattedDate)}</div>
+            <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">${escapeHtml(item.logDate)} · Marked by System Auto-Skip</div>
+            <div>${skippedTags.join("") || '<span style="font-size:12px;color:#be123c;">Scheduled routine auto-skipped</span>'}</div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const missedDatesText = sortedDates
+    .map(
+      (item) =>
+        `- ${item.logDate} (${formatRoutineDateWithDay(item.logDate)}): ${formatSkippedItemsSummary(item)}`
+    )
+    .join("\n");
+
+  const transportContext = createSmtpTransporter();
+  const baseUrl = getAppUrl();
+
+  for (const recipient of input.recipients) {
+    const portalBasePath =
+      recipient.role === "FARM_MANAGER"
+        ? "/manager/greenhouses"
+        : "/owner/greenhouses";
+    const routineUrl = `${baseUrl}${portalBasePath}/${input.greenhouseId}/cycles/${input.cropCycleId}?tab=schedule`;
+    const greeting = recipient.name ? `Hello ${recipient.name},` : "Hello,";
+
+    if (!transportContext) {
+      console.info(
+        `[HarvestAIQ Mail] SMTP credentials are not configured. Routine auto-skip alert for ${recipient.email} (${input.cycleCode}): ${routineUrl}`
+      );
+      continue;
+    }
+
+    const html = renderEmailLayout({
+      preheader: `${input.greenhouseCode} • ${input.cycleCode}: ${sortedDates.length} overdue routine date(s) marked as SKIPPED.`,
+      heading: "Auto-Skipped Crop Routine Alert",
+      greeting,
+      bodyHtml: `
+        <p style="margin: 0 0 14px;">The daily routine scheduler detected <strong>${sortedDates.length}</strong> past ${sortedDates.length === 1 ? "date" : "dates"} with no manual update before end of day and automatically marked the scheduled items as <strong style="color: #be123c;">SKIPPED</strong>.</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+          <tr>
+            <td style="font-size: 13px; line-height: 1.7; color: #334155;">
+              <div><strong>Greenhouse:</strong> ${escapeHtml(input.greenhouseCode)} · ${escapeHtml(input.greenhouseName)}</div>
+              <div><strong>Crop Cycle:</strong> <span style="font-family: monospace; color: #047857;">${escapeHtml(input.cycleCode)}</span> — ${escapeHtml(cropDisplay)}</div>
+              <div><strong>Missed Date(s):</strong> ${escapeHtml(subjectDateLabel)}</div>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin-bottom: 16px; background-color: #ffffff;">
+          <tr>
+            <td style="background-color: #fff1f2; padding: 8px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #9f1239;">
+              Auto-Skipped Routine Details
+            </td>
+          </tr>
+          ${missedDatesRowsHtml}
+        </table>
+        <p style="margin: 0;">If these inputs were actually applied on-site, open the Routine Calendar and click <strong>Edit Record</strong> on the corresponding date to update the historical log.</p>
+      `,
+      ctaLabel: "Open Routine Calendar",
+      ctaUrl: routineUrl,
+      footerNote:
+        "This automated notification was triggered by HarvestAIQ System Auto-Skip (Asia/Colombo schedule). Duplicate alerts are suppressed once notified per date.",
+    });
+
+    const text = `${greeting}\n\nHarvestAIQ System Auto-Skip marked ${sortedDates.length} overdue routine date(s) as SKIPPED because no manual log was recorded before end of day.\n\nGreenhouse: ${input.greenhouseCode} - ${input.greenhouseName}\nCrop Cycle: ${input.cycleCode} (${cropDisplay})\n\nAuto-Skipped Dates:\n${missedDatesText}\n\nOpen Routine Calendar to review or update:\n${routineUrl}`;
+
+    await deliverEmailWithTransport(transportContext, {
+      to: recipient.email,
+      subject,
+      text,
+      html,
+    });
+  }
 }

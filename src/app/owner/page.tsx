@@ -1,10 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ShieldCheck, TrendingUp, Users } from "lucide-react";
 import {
   OwnerPageSkeleton,
   OwnerShell,
 } from "@/components/owner/owner-shell";
 import { UserKpiCards } from "@/components/owner/user-kpi-cards";
+import {
+  HeroSignedInCard,
+  PageHeroBanner,
+} from "@/components/ui/page-hero-banner";
 import {
   computeUserDirectoryKpis,
   listAllDirectoryUsers,
@@ -19,6 +24,7 @@ const OWNER_MODULES = [
       "Inspect all staff and buyer accounts, verify greenhouse assignments, and audit user role coverage.",
     href: "/owner/staff",
     cta: "Open Staff & Users",
+    icon: Users,
   },
   {
     title: "Account Status Controls",
@@ -27,6 +33,7 @@ const OWNER_MODULES = [
       "Track pending email verifications, active operational staff, and suspended or inactive accounts.",
     href: "/owner/staff",
     cta: "Review Account Statuses",
+    icon: ShieldCheck,
   },
   {
     title: "Portfolio Yield & Financials",
@@ -35,6 +42,7 @@ const OWNER_MODULES = [
       "Monitor estate-wide greenhouse coverage, buyer growth, and executive operational readiness.",
     href: "/owner/staff",
     cta: "View Directory Summary",
+    icon: TrendingUp,
   },
 ];
 
@@ -48,105 +56,91 @@ async function OwnerOverviewContent() {
 
   return (
     <OwnerShell activeNav="overview" user={user}>
-      <div className="space-y-6">
-        <section className="rounded-2xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 text-white shadow-lg sm:p-8">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Owner / Administrator
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                Owner &amp; Governance Console
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-emerald-100/90 sm:text-base">
-                Oversee greenhouse portfolio performance, staff provisioning,
-                account lifecycle controls, and platform security audit logs.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link
-                  href="/owner/staff"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-emerald-900 shadow-xs transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  Manage Staff &amp; Users →
-                </Link>
-                <Link
-                  href="/owner/staff?create=true"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-300/60 bg-emerald-700/40 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  + Add Staff Member
-                </Link>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm sm:min-w-[260px]">
-              <p className="text-xs font-medium uppercase tracking-wider text-emerald-200">
-                Signed in as
-              </p>
-              <p className="mt-1 truncate text-base font-semibold text-white">
-                {user.name || "HarvestAIQ Owner"}
-              </p>
-              {user.email ? (
-                <p className="truncate text-xs text-emerald-100/80">
-                  {user.email}
-                </p>
-              ) : null}
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {user.assignedGreenhouses.map((gh) => (
-                  <span
-                    key={gh}
-                    className="inline-flex rounded-md bg-white/15 px-2 py-0.5 text-xs font-medium text-emerald-100"
-                  >
-                    {gh === "ALL" ? "ALL Greenhouses" : gh}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+      <div className="space-y-4">
+        <PageHeroBanner
+          eyebrow="OWNER / ADMINISTRATOR"
+          title="Owner & Governance Console"
+          description="Oversee greenhouse portfolio performance, staff provisioning, account lifecycle controls, and platform security audit logs."
+          actions={
+            <>
+              <Link
+                href="/owner/staff"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-950 shadow-sm transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                Manage Staff &amp; Users →
+              </Link>
+              <Link
+                href="/owner/staff?create=true"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/25 bg-emerald-900/50 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-emerald-900/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                + Add Staff Member
+              </Link>
+            </>
+          }
+          rightSlot={
+            <HeroSignedInCard
+              name={user.name}
+              email={user.email}
+              assignedGreenhouses={user.assignedGreenhouses}
+              fallbackName="HarvestAIQ Owner"
+            />
+          }
+        />
 
         <UserKpiCards kpis={kpis} />
 
-        <section aria-label="Owner governance modules">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-slate-900">
+        <section aria-label="Owner governance modules" className="pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Governance Modules
             </h2>
             <Link
               href="/owner/staff"
-              className="inline-flex min-h-[44px] items-center text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              className="inline-flex min-h-[36px] items-center rounded-xl border border-white/70 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-xs backdrop-blur-md transition-colors hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/80 dark:text-emerald-300 dark:hover:bg-slate-900"
             >
-              View All Users
+              View All Users →
             </Link>
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {OWNER_MODULES.map((mod) => (
-              <article
-                key={mod.title}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
-              >
-                <div>
-                  <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
-                    {mod.badge}
-                  </span>
-                  <h3 className="mt-3 text-base font-bold text-slate-900">
-                    {mod.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    {mod.description}
-                  </p>
-                </div>
+            {OWNER_MODULES.map((mod) => {
+              const Icon = mod.icon;
+              return (
+                <article
+                  key={mod.title}
+                  className="flex flex-col justify-between rounded-2xl border border-white/70 bg-white/85 p-4 shadow-[0_8px_24px_-4px_rgba(6,78,59,0.08)] backdrop-blur-xl transition-shadow hover:shadow-[0_12px_28px_-4px_rgba(6,78,59,0.14)] dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-none"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                        {mod.badge}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900"
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 text-base font-bold text-slate-900 dark:text-slate-100">
+                      {mod.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {mod.description}
+                    </p>
+                  </div>
 
-                <div className="mt-4 pt-2">
-                  <Link
-                    href={mod.href}
-                    className="inline-flex min-h-[44px] items-center text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
-                  >
-                    {mod.cta} →
-                  </Link>
-                </div>
-              </article>
-            ))}
+                  <div className="mt-3 pt-1">
+                    <Link
+                      href={mod.href}
+                      className="inline-flex min-h-[36px] items-center text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
+                    >
+                      {mod.cta} →
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       </div>

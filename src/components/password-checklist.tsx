@@ -42,25 +42,27 @@ export function PasswordChecklist({ password }: { password: string }) {
       ? "bg-rose-500"
       : score <= 4
       ? "bg-amber-500"
-      : "bg-emerald-600";
+      : "bg-emerald-600 dark:bg-emerald-500";
 
   return (
-    <div className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+    <div className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-700/80 dark:bg-slate-800/60">
       <div className="mb-2 flex items-center justify-between text-xs font-medium">
-        <span className="text-slate-600">Password strength</span>
+        <span className="text-slate-600 dark:text-slate-400">
+          Password strength
+        </span>
         <span
           className={
             score === 5
-              ? "text-emerald-700"
+              ? "text-emerald-700 dark:text-emerald-400"
               : score >= 3
-              ? "text-amber-700"
-              : "text-slate-500"
+              ? "text-amber-700 dark:text-amber-400"
+              : "text-slate-500 dark:text-slate-400"
           }
         >
           {strengthLabel}
         </span>
       </div>
-      <div className="mb-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+      <div className="mb-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
         <div
           className={`h-full transition-all duration-200 ${barColor}`}
           style={{ width: `${(score / 5) * 100}%` }}
@@ -71,14 +73,16 @@ export function PasswordChecklist({ password }: { password: string }) {
           <li
             key={rule.key}
             className={`flex items-center gap-1.5 ${
-              rule.met ? "text-emerald-700 font-medium" : "text-slate-500"
+              rule.met
+                ? "font-medium text-emerald-700 dark:text-emerald-400"
+                : "text-slate-500 dark:text-slate-400"
             }`}
           >
             <span
               className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] ${
                 rule.met
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-slate-200 text-slate-500"
+                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
+                  : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
               }`}
               aria-hidden="true"
             >

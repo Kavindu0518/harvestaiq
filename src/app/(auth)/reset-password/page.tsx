@@ -81,7 +81,7 @@ function ResetPasswordForm() {
       footer={
         <Link
           href="/signin"
-          className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+          className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
         >
           Back to Sign In
         </Link>
@@ -91,7 +91,7 @@ function ResetPasswordForm() {
         <div className="space-y-4">
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200"
           >
             Missing password reset token. Please request a fresh password reset
             link.
@@ -108,7 +108,7 @@ function ResetPasswordForm() {
           {errorMessage ? (
             <div
               role="alert"
-              className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+              className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200"
             >
               {errorMessage}
             </div>
@@ -118,7 +118,7 @@ function ResetPasswordForm() {
             <div>
               <label
                 htmlFor="reset-password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
                 New password
               </label>
@@ -137,7 +137,7 @@ function ResetPasswordForm() {
             <div>
               <label
                 htmlFor="reset-confirm-password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
               >
                 Confirm new password
               </label>
@@ -151,7 +151,7 @@ function ResetPasswordForm() {
                 disabled={loading}
               />
               {confirmMismatch ? (
-                <p className="mt-1 text-xs text-rose-600">
+                <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                   Passwords do not match.
                 </p>
               ) : null}
@@ -160,7 +160,7 @@ function ResetPasswordForm() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 cursor-pointer"
             >
               {loading ? "Updating password..." : "Reset Password"}
             </button>
@@ -179,7 +179,7 @@ export default function ResetPasswordPage() {
           title="Set a new password"
           subtitle="Loading reset form..."
         >
-          <div className="h-56 animate-pulse rounded-xl bg-emerald-50" />
+          <div className="h-56 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800" />
         </AuthShell>
       }
     >

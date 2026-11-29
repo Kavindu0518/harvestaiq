@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const HIGHLIGHTS = [
   {
@@ -37,7 +38,7 @@ function GuestNavLinks() {
     <>
       <Link
         href="/signin"
-        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-emerald-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
       >
         Sign In
       </Link>
@@ -70,8 +71,8 @@ async function HeaderAuthNav() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-emerald-50 via-white to-emerald-50/50 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-emerald-100 bg-white/90 backdrop-blur-sm">
+    <div className="min-h-screen w-full overflow-x-hidden flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <BrandLogo />
 
@@ -79,6 +80,7 @@ export default function HomePage() {
             aria-label="Primary navigation"
             className="flex flex-wrap items-center gap-2 sm:gap-3"
           >
+            <ThemeToggle />
             <Suspense fallback={<GuestNavLinks />}>
               <HeaderAuthNav />
             </Suspense>
@@ -90,14 +92,16 @@ export default function HomePage() {
         <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-100/70 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-800 uppercase">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-800 uppercase dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                 Sri Lanka Controlled-Environment Agriculture
               </span>
-              <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:leading-[1.1]">
+              <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl lg:leading-[1.1]">
                 Intelligent Greenhouse Operations &amp;{" "}
-                <span className="text-emerald-600">Traceable Harvests</span>
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  Traceable Harvests
+                </span>
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
                 HarvestAIQ unifies farm managers, agronomists, greenhouse
                 technicians, and commercial buyers on a single role-secured
                 platform built for modern protected agriculture.
@@ -112,7 +116,7 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/signup"
-                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-emerald-300 bg-white px-6 py-3 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:w-auto"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 text-base font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800 sm:w-auto"
                 >
                   Register as a Buyer
                 </Link>
@@ -120,7 +124,7 @@ export default function HomePage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 text-white shadow-xl sm:p-7">
+              <div className="rounded-2xl border border-emerald-800/40 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 text-white shadow-xl sm:p-7">
                 <div className="flex items-center justify-between border-b border-white/15 pb-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
@@ -155,13 +159,13 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-t border-emerald-100 bg-white py-12 sm:py-16">
+        <section className="border-t border-slate-200/80 bg-white/75 py-12 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/65 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
                 Built from Seed to Supply
               </h2>
-              <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 sm:text-base">
                 Every greenhouse cycle and commercial order stays synchronized
                 with verified identities and full audit visibility.
               </p>
@@ -171,15 +175,15 @@ export default function HomePage() {
               {HIGHLIGHTS.map((item) => (
                 <article
                   key={item.title}
-                  className="rounded-2xl border border-emerald-100 bg-emerald-50/35 p-6"
+                  className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
                     {item.tag}
                   </span>
-                  <h3 className="mt-3 text-lg font-bold text-slate-900">
+                  <h3 className="mt-3 text-lg font-bold text-slate-900 dark:text-slate-100">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {item.description}
                   </p>
                 </article>
@@ -189,19 +193,19 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-emerald-100 bg-white py-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left lg:px-8">
+      <footer className="border-t border-slate-200/80 bg-white/80 py-6 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <p>© 2026 HarvestAIQ. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <Link
               href="/signin"
-              className="inline-flex min-h-[44px] items-center px-2 font-medium text-emerald-700 hover:underline"
+              className="inline-flex min-h-[44px] items-center px-2 font-medium text-emerald-700 hover:underline dark:text-emerald-400"
             >
               Sign In
             </Link>
             <Link
               href="/signup"
-              className="inline-flex min-h-[44px] items-center px-2 font-medium text-emerald-700 hover:underline"
+              className="inline-flex min-h-[44px] items-center px-2 font-medium text-emerald-700 hover:underline dark:text-emerald-400"
             >
               Buyer Registration
             </Link>

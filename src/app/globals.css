@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #f8fafc;
+  --background: #f3f6f4;
   --foreground: #0f172a;
+}
+
+.dark {
+  --background: #020617;
+  --foreground: #f1f5f9;
 }
 
 @theme inline {
@@ -20,7 +27,7 @@ body {
   color: var(--foreground);
 }
 
-/* Blend browser-autofilled inputs cleanly with crisp white surfaces */
+/* Blend browser-autofilled inputs cleanly in both light and dark modes */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -31,4 +38,64 @@ select:-webkit-autofill {
   box-shadow: 0 0 0 1000px #ffffff inset;
   caret-color: #0f172a;
   transition: background-color 9999s ease-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-text-fill-color: #f1f5f9;
+  -webkit-box-shadow: 0 0 0 1000px #1e293b inset;
+  box-shadow: 0 0 0 1000px #1e293b inset;
+  caret-color: #f1f5f9;
+  transition: background-color 9999s ease-out 0s;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    max-width: none !important;
+    height: auto !important;
+    font-size: 10px !important;
+  }
+
+  .harvestaiq-print-page {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 268mm !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .harvestaiq-print-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .harvestaiq-letterhead {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 100%) !important;
+    border-bottom: 3px solid #10b981 !important;
+    color: #ffffff !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

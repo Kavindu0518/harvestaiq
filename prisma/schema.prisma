@@ -32,6 +32,26 @@ enum AuthEventType {
   PASSWORD_RESET_COMPLETED
   STATUS_CHANGED
   ROLE_ACCESS_UPDATED
+  USER_PROFILE_UPDATED
+  GREENHOUSE_CREATED
+  GREENHOUSE_UPDATED
+  CROP_CYCLE_STARTED
+  CROP_CYCLE_COMPLETED
+  CROP_PROGRESS_RECORDED
+  CROP_SCHEDULE_CREATED
+  CROP_SCHEDULE_UPDATED
+  CROP_DAILY_LOG_UPDATED
+  CROP_WEEKLY_TEMPLATE_UPDATED
+  HARVEST_RECORDED
+  HARVEST_UPDATED
+  HARVEST_DISPOSAL_RECORDED
+  HARVEST_DISPOSAL_DELETED
+  SALE_RECORDED
+  SALE_UPDATED
+  CROP_CYCLE_EXPENSE_RECORDED
+  GREENHOUSE_EXPENSE_RECORDED
+  EXPENSE_UPDATED
+  EXPENSE_DELETED
 }
 
 model User {
@@ -82,4 +102,327 @@ model AuthAuditLog {
   @@index([userId])
   @@index([email])
   @@index([createdAt])
+}
+
+model Greenhouse {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Basic Information
+  greenhouseCode  String   @unique
+  name            String
+  description     String?
+  greenhouseType  String
+  status          String   @default("ACTIVE")
+
+  // Location Details
+  country         String   @default("Sri Lanka")
+  province        String?
+  district        String?
+  city            String?
+  address         String?
+  latitude        Float?
+  longitude       Float?
+
+  // Physical Specifications
+  totalArea       Float?
+  areaUnit        String?  @default("SQ_M")
+  length          Float?
+  width           Float?
+  growingArea     Float?
+  sectionCount    Int?
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Crop History
+  cropCycles      CropCycle[]
+  expenses        Expense[]
+
+  @@index([status])
+  @@map("greenhouses")
+}
+
+model CropCycle {
+  id                  String         @id @default(auto()) @map("_id") @db.ObjectId
+  cycleCode           String         @unique // e.g. "CC-001", "CC-002"
+  greenhouseId        String         @db.ObjectId
+  greenhouse          Greenhouse     @relation(fields: [greenhouseId], references: [id], onDelete: Cascade)
+
+  // 1.1 Crop Information
+  cropName            String
+  cropVariety         String?
+  cropImageUrl        String?
+  plantingDate        DateTime
+  expectedHarvestDate DateTime?
+  expectedEndDate     DateTime?
+  actualEndDate       DateTime?
+  description         String?
+
+  // 1.2 Growing System (tied to CropCycle, NOT Greenhouse)
+  growingSystem       String         // SOIL_BASED | HYDROPONICS | NFT_SYSTEM | DUTCH_BUCKET | COCOPEAT_BASED | VERTICAL_FARMING | OTHER
+  otherGrowingSystem  String?
+
+  // Lifecycle Status
+  status              String         @default("ACTIVE") // ACTIVE | COMPLETED
+  completedAt         DateTime?
+  completionReason    String?        // HARVEST_COMPLETED | EARLY_TERMINATION | DISEASE_WEATHER_LOSS | OTHER
+  closingNotes        String?
+  completedById       String?        @db.ObjectId
+  completedByName     String?
+  finalCropStatus     String?
+  finalNotes          String?
+
+  createdById         String?        @db.ObjectId
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  facilities          CropFacility[]
+  progressRecords     CropProgress[]
+  schedules           CropSchedule[]
+  weeklyTemplates     CropWeeklyTemplate[]
+  dailyLogs           CropDailyLog[]
+  harvests            Harvest[]
+  disposals           HarvestDisposal[]
+  sales               Sale[]
+  expenses            Expense[]
+
+  @@index([greenhouseId, status])
+  @@map("crop_cycles")
+}
+
+model CropFacility {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  cropCycleId  String    @db.ObjectId
+  cropCycle    CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  facilityType String    // DRIP_IRRIGATION | SPRINKLER | FERTIGATION | WATER_TANK | WATER_PUMP | VENTILATION_FANS | COOLING_SYSTEM | TEMP_SENSORS | HUMIDITY_SENSORS | LIGHTING_SYSTEM | SHADE_NET | OTHER
+  customName   String?
+  notes        String?
+  createdAt    DateTime  @default(now())
+
+  @@index([cropCycleId])
+  @@map("crop_facilities")
+}
+
+model CropProgress {
+  id             String              @id @default(auto()) @map("_id") @db.ObjectId
+  cropCycleId    String              @db.ObjectId
+  cropCycle      CropCycle           @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  recordDate     DateTime
+  cropStage      String              // SEEDLING | VEGETATIVE | FLOWERING | FRUIT_DEVELOPMENT | HARVESTING
+  notes          String?
+  recordedById   String?             @db.ObjectId
+  recordedByName String
+  images         CropProgressImage[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([cropCycleId, recordDate])
+  @@map("crop_progress")
+}
+
+model CropProgressImage {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  cropProgressId String       @db.ObjectId
+  cropProgress   CropProgress @relation(fields: [cropProgressId], references: [id], onDelete: Cascade)
+  imageUrl       String
+  caption        String?
+  createdAt      DateTime     @default(now())
+
+  @@index([cropProgressId])
+  @@map("crop_progress_images")
+}
+
+model CropSchedule {
+  id            String            @id @default(auto()) @map("_id") @db.ObjectId
+  cropCycleId   String            @db.ObjectId
+  cropCycle     CropCycle         @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  activityName  String
+  activityType  String            // FERTILIZER | INSECTICIDE | FUNGICIDE | NUTRIENT | PRUNING_TRAINING | IRRIGATION_FLUSH | OTHER
+  scheduledDate DateTime
+  quantity      Float?
+  unit          String?           // ml | L | g | kg | units
+  instructions  String?
+  status        String            @default("PENDING") // PENDING | COMPLETED | SKIPPED | RESCHEDULED
+  rescheduledTo DateTime?
+  isUnplanned   Boolean           @default(false)
+  createdById   String?           @db.ObjectId
+  createdByName String
+  applications  CropApplication[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([cropCycleId, scheduledDate])
+  @@map("crop_schedules")
+}
+
+model CropApplication {
+  id                    String       @id @default(auto()) @map("_id") @db.ObjectId
+  cropScheduleId        String       @db.ObjectId
+  cropSchedule          CropSchedule @relation(fields: [cropScheduleId], references: [id], onDelete: Cascade)
+  actualApplicationDate DateTime
+  actualQuantity        Float?
+  unit                  String?
+  appliedById           String?      @db.ObjectId
+  appliedByName         String
+  isSubstituted         Boolean      @default(false)
+  actualActivityName    String?
+  actualActivityType    String?
+  substitutionReason    String?
+  notes                 String?
+  createdAt             DateTime     @default(now())
+
+  @@index([cropScheduleId])
+  @@map("crop_applications")
+}
+
+model CropWeeklyTemplate {
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  cropCycleId         String    @db.ObjectId
+  cropCycle           CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  dayOfWeek           Int       // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+  fertilizerName      String?
+  nutrientName        String?
+  fungicideRequired   Boolean   @default(false)
+  insecticideRequired Boolean   @default(false)
+  isHarvestDay        Boolean   @default(false)
+  notes               String?
+  updatedAt           DateTime  @updatedAt
+
+  @@unique([cropCycleId, dayOfWeek])
+  @@map("crop_weekly_templates")
+}
+
+model CropDailyLog {
+  id                   String    @id @default(auto()) @map("_id") @db.ObjectId
+  cropCycleId          String    @db.ObjectId
+  cropCycle            CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  logDate              String    // YYYY-MM-DD (Sri Lanka local date string for exact calendar matching)
+
+  // Fertilizer Execution
+  fertilizerPlanned    String?
+  fertilizerStatus     String    @default("PENDING") // PENDING | COMPLETED | SKIPPED | SUBSTITUTED | NONE
+  fertilizerActualName String?
+  fertilizerQty        Float?
+  fertilizerUnit       String?   // g | kg | ml | L
+
+  // Nutrient Execution
+  nutrientPlanned      String?
+  nutrientStatus       String    @default("PENDING") // PENDING | COMPLETED | SKIPPED | SUBSTITUTED | NONE
+  nutrientActualName   String?
+  nutrientQty          Float?
+  nutrientUnit         String?
+
+  // Variable Fungicide / Insecticide / Extra Treatment (e.g., Tuesday Fungicide, Wednesday Insecticide, or ad-hoc)
+  chemicalCategory     String?   // FUNGICIDE | INSECTICIDE | OTHER
+  chemicalProductName  String?   // User enters exact fungicide/insecticide brand/name used that day
+  chemicalQty          Float?
+  chemicalUnit         String?
+  chemicalStatus       String    @default("NONE") // NONE | COMPLETED | SKIPPED
+
+  // Harvest Day & Notes
+  isHarvestDay         Boolean   @default(false)
+  notes                String?
+  loggedById           String?   @db.ObjectId
+  loggedByName         String?
+  autoSkipNotifiedAt   DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([cropCycleId, logDate])
+  @@map("crop_daily_logs")
+}
+
+model Harvest {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  harvestCode     String    @unique // e.g. "HRV-001", "HRV-002"
+  cropCycleId     String    @db.ObjectId
+  cropCycle       CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  harvestDate     DateTime
+  cropName        String
+  harvestQuantity Float     // in kg
+  qualityGrade    String    @default("GRADE_A") // GRADE_A | GRADE_B | GRADE_C | REJECTED
+  notes           String?
+  recordedById    String?   @db.ObjectId
+  recordedByName  String
+  sales           Sale[]
+  disposals       HarvestDisposal[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([cropCycleId, harvestDate])
+  @@map("harvests")
+}
+
+model HarvestDisposal {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  disposalCode    String    @unique // e.g. "DSP-001", "DSP-002"
+  cropCycleId     String    @db.ObjectId
+  cropCycle       CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  harvestId       String    @db.ObjectId
+  harvest         Harvest   @relation(fields: [harvestId], references: [id], onDelete: Cascade)
+  disposalDate    DateTime
+  quantity        Float     // in kg
+  reason          String    // SPOILAGE | GIFTED | HOME_CONSUMPTION | QUALITY_REJECT | OTHER
+  recipientOrNote String?
+  recordedById    String?   @db.ObjectId
+  recordedByName  String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([cropCycleId, disposalDate])
+  @@index([harvestId])
+  @@map("harvest_disposals")
+}
+
+model Sale {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  saleCode         String    @unique // e.g. "SAL-001", "SAL-002"
+  cropCycleId      String    @db.ObjectId
+  cropCycle        CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  harvestId        String    @db.ObjectId
+  harvest          Harvest   @relation(fields: [harvestId], references: [id], onDelete: Restrict)
+  saleDate         DateTime
+  soldQuantity     Float     // in kg
+  pricePerKg       Float     // in LKR
+  grossSales       Float     // soldQuantity * pricePerKg
+  sellerCommission Float     @default(0)
+  netRevenue       Float     // grossSales - sellerCommission
+  buyerName        String
+  buyerContact     String?
+  notes            String?
+  recordedById     String?   @db.ObjectId
+  recordedByName   String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([cropCycleId, saleDate])
+  @@index([harvestId])
+  @@map("sales")
+}
+
+model Expense {
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  expenseCode    String     @unique // e.g. "EXP-001", "EXP-002"
+  scope          String     // CROP_CYCLE | GREENHOUSE_GENERAL
+  greenhouseId   String     @db.ObjectId
+  greenhouse     Greenhouse @relation(fields: [greenhouseId], references: [id], onDelete: Cascade)
+  cropCycleId    String?    @db.ObjectId
+  cropCycle      CropCycle? @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  expenseDate    DateTime
+  category       String     // Crop Cycle: SEEDS_PLANTS | FERTILIZER | INSECTICIDE | FUNGICIDE | NUTRIENTS | LABOR | PACKAGING_TRANSPORT | OTHER
+                            // General: ELECTRICITY | WATER | MAINTENANCE | EQUIPMENT | GENERAL_LABOR | OTHER
+  description    String
+  amount         Float      // in LKR (> 0)
+  vendorOrPayee  String?
+  paymentMethod  String?    // CASH | BANK_TRANSFER | CARD | CREDIT | OTHER
+  notes          String?
+  recordedById   String?    @db.ObjectId
+  recordedByName String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([greenhouseId, scope, expenseDate])
+  @@index([cropCycleId, expenseDate])
+  @@map("expenses")
 }

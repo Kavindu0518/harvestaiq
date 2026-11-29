@@ -13,6 +13,7 @@ import { getSession, signIn } from "next-auth/react";
 import { Activity, ShieldCheck, Sprout } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { PasswordInput } from "@/components/password-input";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const REMEMBER_EMAIL_KEY = "harvestaiq_remembered_email";
 
@@ -244,30 +245,33 @@ function SignInForm() {
   }
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 lg:grid lg:grid-cols-2">
-      <div className="flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6 lg:bg-white lg:px-12 xl:px-16">
-        <header className="mx-auto flex w-full max-w-md items-center justify-between lg:max-w-lg">
+    <div className="min-h-screen w-full overflow-x-hidden lg:grid lg:grid-cols-2">
+      <div className="flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6 lg:bg-white/85 lg:backdrop-blur-md dark:lg:bg-slate-900/85 lg:px-12 xl:px-16">
+        <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 lg:max-w-lg">
           <div className="lg:hidden">
             <BrandLogo />
           </div>
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50 transition-colors lg:ml-auto"
-          >
-            Back to Home
-          </Link>
+          <div className="flex items-center gap-2 lg:ml-auto">
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50 transition-colors dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+            >
+              Back to Home
+            </Link>
+          </div>
         </header>
 
         <main className="mx-auto my-auto w-full max-w-md py-8">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8 lg:border-0 lg:p-0 lg:shadow-none">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none dark:lg:bg-transparent">
             <div className="mb-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 Portal Access
               </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
                 Sign in to HarvestAIQ
               </h1>
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                 Enter your credentials to open your assigned workspace.
               </p>
             </div>
@@ -276,7 +280,7 @@ function SignInForm() {
               {verified ? (
                 <div
                   role="status"
-                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
                 >
                   Your email has been verified and your account is now active.
                   Sign in below with your password (or use{" "}
@@ -293,7 +297,7 @@ function SignInForm() {
               {reset ? (
                 <div
                   role="status"
-                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
                 >
                   Your password has been updated. Sign in with your new
                   password.
@@ -305,8 +309,8 @@ function SignInForm() {
                   role="alert"
                   className={`rounded-xl border px-4 py-3 text-sm ${
                     activeError.tone === "amber"
-                      ? "border-amber-200 bg-amber-50 text-amber-900"
-                      : "border-rose-200 bg-rose-50 text-rose-900"
+                      ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-200"
+                      : "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200"
                   }`}
                 >
                   {activeError.text}
@@ -318,7 +322,7 @@ function SignInForm() {
               <div>
                 <label
                   htmlFor="signin-email"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                 >
                   Email address
                 </label>
@@ -333,7 +337,7 @@ function SignInForm() {
                   value={email}
                   onChange={(e) => setEmailOverride(e.target.value)}
                   placeholder="you@harvestaiq.lk"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
                 />
               </div>
 
@@ -341,13 +345,13 @@ function SignInForm() {
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
                     htmlFor="signin-password"
-                    className="block text-sm font-medium text-slate-700"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
                     Password
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
                   >
                     Forgot password?
                   </Link>
@@ -363,13 +367,13 @@ function SignInForm() {
                 />
               </div>
 
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-slate-700 select-none">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300 select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberOverride(e.target.checked)}
                   disabled={loading}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 dark:border-slate-600 dark:bg-slate-800"
                 />
                 <span>Remember my email on this device</span>
               </label>
@@ -377,25 +381,25 @@ function SignInForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 cursor-pointer"
               >
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
           </div>
 
-          <div className="mt-5 text-center text-sm text-slate-600">
+          <div className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
             New commercial buyer?{" "}
             <Link
               href="/signup"
-              className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+              className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
             >
               Create a Buyer account
             </Link>
           </div>
         </main>
 
-        <footer className="mx-auto w-full max-w-md text-center text-xs text-slate-400 lg:text-left">
+        <footer className="mx-auto w-full max-w-md text-center text-xs text-slate-400 dark:text-slate-500 lg:text-left">
           © 2026 HarvestAIQ · Controlled-Environment Agriculture
         </footer>
       </div>
@@ -409,9 +413,9 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 lg:grid lg:grid-cols-2">
-          <div className="flex min-h-screen items-center justify-center p-6 lg:bg-white">
-            <div className="h-80 w-full max-w-md animate-pulse rounded-2xl bg-slate-100" />
+        <div className="min-h-screen w-full overflow-x-hidden lg:grid lg:grid-cols-2">
+          <div className="flex min-h-screen items-center justify-center p-6 lg:bg-white/85 lg:backdrop-blur-md dark:lg:bg-slate-900/85">
+            <div className="h-80 w-full max-w-md animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
           </div>
           <SignInShowcasePanel />
         </div>
