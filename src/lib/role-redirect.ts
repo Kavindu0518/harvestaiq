@@ -9,7 +9,7 @@ const DEFAULT_DASHBOARD_BY_ROLE: Record<Role, string> = {
 };
 
 const ALLOWED_ROUTE_PREFIXES_BY_ROLE: Record<Role, readonly string[]> = {
-  OWNER_ADMIN: ["/owner"],
+  OWNER_ADMIN: ["/owner", "/manager"],
   FARM_MANAGER: ["/manager", "/agronomy", "/operations"],
   AGRONOMIST: [
     "/agronomy",

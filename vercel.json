@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/routine-auto-skip",
+      "schedule": "30 18 * * *"
+    }
+  ]
+}

@@ -113,7 +113,7 @@ export default function SignUpPage() {
         <div className="space-y-4">
           <div
             role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
           >
             We sent a verification link to{" "}
             <span className="font-semibold break-all">{registeredEmail}</span>.
@@ -141,7 +141,7 @@ export default function SignUpPage() {
           Already have an account?{" "}
           <Link
             href="/signin"
-            className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+            className="inline-flex min-h-[44px] items-center font-semibold text-emerald-700 hover:text-emerald-800 hover:underline dark:text-emerald-400 dark:hover:text-emerald-300"
           >
             Sign in
           </Link>
@@ -151,7 +151,7 @@ export default function SignUpPage() {
       {errorMessage ? (
         <div
           role="alert"
-          className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+          className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200"
         >
           {errorMessage}
         </div>
@@ -161,7 +161,7 @@ export default function SignUpPage() {
         <div>
           <label
             htmlFor="signup-name"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Full name
           </label>
@@ -175,14 +175,14 @@ export default function SignUpPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Kasun Perera"
-            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor="signup-email"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Email address
           </label>
@@ -197,14 +197,14 @@ export default function SignUpPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="buyer@company.lk"
-            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor="signup-phone"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Sri Lankan mobile number
           </label>
@@ -220,25 +220,25 @@ export default function SignUpPage() {
             onChange={(e) => setPhone(e.target.value)}
             placeholder="0771234567 or +94771234567"
             aria-invalid={phoneIsInvalid}
-            className={`w-full min-h-[44px] rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-100 sm:text-sm ${
+            className={`w-full min-h-[44px] rounded-xl border bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-100 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800 sm:text-sm ${
               phoneIsInvalid
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20"
+                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500"
                 : normalizedPhone
                 ? "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-600/20"
-                : "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20"
+                : "border-slate-300 focus:border-emerald-600 focus:ring-emerald-600/20 dark:border-slate-700 dark:focus:border-emerald-500"
             }`}
           />
           {phoneIsInvalid ? (
-            <p className="mt-1 text-xs text-rose-600">
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
               Enter a valid Sri Lankan mobile number (e.g. 0771234567 or
               +94771234567).
             </p>
           ) : normalizedPhone ? (
-            <p className="mt-1 text-xs text-emerald-700">
+            <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
               Normalized: <span className="font-mono">{normalizedPhone}</span>
             </p>
           ) : (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Accepted formats: 07XXXXXXXX or +947XXXXXXXX
             </p>
           )}
@@ -247,9 +247,10 @@ export default function SignUpPage() {
         <div>
           <label
             htmlFor="signup-business"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
-            Business name <span className="text-slate-400">(optional)</span>
+            Business name{" "}
+            <span className="text-slate-400 dark:text-slate-500">(optional)</span>
           </label>
           <input
             id="signup-business"
@@ -260,14 +261,14 @@ export default function SignUpPage() {
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
             placeholder="Lanka Fresh Produce (Pvt) Ltd"
-            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 sm:text-sm"
+            className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:disabled:bg-slate-800 sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor="signup-password"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Password
           </label>
@@ -286,7 +287,7 @@ export default function SignUpPage() {
         <div>
           <label
             htmlFor="signup-confirm-password"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Confirm password
           </label>
@@ -300,21 +301,23 @@ export default function SignUpPage() {
             disabled={loading}
           />
           {confirmMismatch ? (
-            <p className="mt-1 text-xs text-rose-600">
+            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
               Passwords do not match.
             </p>
           ) : passwordsMatch ? (
-            <p className="mt-1 text-xs text-emerald-700">Passwords match.</p>
+            <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
+              Passwords match.
+            </p>
           ) : null}
         </div>
 
-        <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 pt-1 text-sm text-slate-700 select-none">
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-2.5 pt-1 text-sm text-slate-700 dark:text-slate-300 select-none">
           <input
             type="checkbox"
             checked={acceptedTerms}
             onChange={(e) => setAcceptedTerms(e.target.checked)}
             disabled={loading}
-            className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+            className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 dark:border-slate-600 dark:bg-slate-800"
           />
           <span>
             I agree to HarvestAIQ&apos;s buyer procurement terms and privacy
@@ -325,7 +328,7 @@ export default function SignUpPage() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+          className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 cursor-pointer"
         >
           {loading ? "Creating account..." : "Create Buyer Account"}
         </button>
