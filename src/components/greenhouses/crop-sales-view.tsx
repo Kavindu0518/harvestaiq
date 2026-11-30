@@ -31,6 +31,7 @@ import {
   buildMonthBuckets,
   formatShortMonthHeading,
   getColomboCurrentMonth,
+  resolveDefaultSelectedMonth,
 } from "@/lib/crop-routine-constants";
 import {
   formatHarvestKg,
@@ -109,9 +110,21 @@ export function CropSalesView({
   const router = useRouter();
   const isCompleted = cycleStatus === "COMPLETED";
   const currentMonth = useMemo(() => getColomboCurrentMonth(), []);
+  const defaultSelectedMonth = useMemo(
+    () =>
+      resolveDefaultSelectedMonth({
+        isCompleted,
+        currentMonth,
+        dateStrings: sales.map((s) => s.saleDate),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
-  const [exportPeriod, setExportPeriod] = useState<string>(currentMonth);
-  const [selectedMonth, setSelectedMonth] = useState<string>("ALL");
+  const [exportPeriod, setExportPeriod] =
+    useState<string>(defaultSelectedMonth);
+  const [selectedMonth, setSelectedMonth] =
+    useState<string>(defaultSelectedMonth);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const monthOptions = useMemo(
@@ -188,8 +201,8 @@ export function CropSalesView({
 
   const displayedSales = useMemo(() => {
     if (!harvestFilterId) return monthSales;
-    return monthSales.filter((s) => s.harvestId === harvestFilterId);
-  }, [monthSales, harvestFilterId]);
+    return sales.filter((s) => s.harvestId === harvestFilterId);
+  }, [monthSales, sales, harvestFilterId]);
 
   const pagedSales = useMemo(
     () => paginateRecords(displayedSales, effectiveSalesPage, DEFAULT_PAGE_SIZE),

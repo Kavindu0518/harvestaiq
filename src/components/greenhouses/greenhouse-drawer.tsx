@@ -17,8 +17,10 @@ import type {
   SerializedGreenhouse,
 } from "@/lib/greenhouses";
 import {
+  AREA_NUMBER_FORMATTER,
   AREA_UNIT_OPTIONS,
   COUNTRY_OPTIONS,
+  getAreaUnitShortLabel,
   getDistrictsForProvince,
   GREENHOUSE_STATUS_BADGE_CLASSES,
   GREENHOUSE_STATUS_OPTIONS,
@@ -112,12 +114,20 @@ function GreenhouseDrawerInner({
     toInputValue(greenhouse?.totalArea)
   );
   const [areaUnit, setAreaUnit] = useState<AreaUnit>(
-    (greenhouse?.areaUnit as AreaUnit) ?? "SQ_M"
+    (greenhouse?.areaUnit as AreaUnit) ?? "SQ_FT"
   );
   const [length, setLength] = useState(toInputValue(greenhouse?.length));
   const [width, setWidth] = useState(toInputValue(greenhouse?.width));
   const [growingArea, setGrowingArea] = useState(
     toInputValue(greenhouse?.growingArea)
+  );
+  const [totalAreaManual, setTotalAreaManual] = useState(
+    () =>
+      greenhouse?.totalArea !== null && greenhouse?.totalArea !== undefined
+  );
+  const [growingAreaManual, setGrowingAreaManual] = useState(
+    () =>
+      greenhouse?.growingArea !== null && greenhouse?.growingArea !== undefined
   );
   const [sectionCount, setSectionCount] = useState(
     toInputValue(greenhouse?.sectionCount)
@@ -221,10 +231,47 @@ function GreenhouseDrawerInner({
     }
   }
 
+  function handleDimensionChange(nextLength: string, nextWidth: string) {
+    setLength(nextLength);
+    setWidth(nextWidth);
+
+    const l = Number(nextLength.trim());
+    const w = Number(nextWidth.trim());
+    const valid =
+      nextLength.trim().length > 0 &&
+      nextWidth.trim().length > 0 &&
+      Number.isFinite(l) &&
+      Number.isFinite(w) &&
+      l > 0 &&
+      w > 0;
+
+    if (valid && areaUnit === "SQ_FT") {
+      const computedStr = String(Number((l * w).toFixed(2)));
+      if (!totalAreaManual) {
+        setTotalArea(computedStr);
+      }
+      if (!growingAreaManual) {
+        setGrowingArea(computedStr);
+      }
+    }
+  }
+
   function handleAutoCalculateTotalArea() {
     if (!canAutoCalculateArea) return;
     const computed = Number(length.trim()) * Number(width.trim());
-    setTotalArea(String(Number(computed.toFixed(2))));
+    const formatted = String(Number(computed.toFixed(2)));
+    setTotalArea(formatted);
+    setTotalAreaManual(false);
+    if (!growingAreaManual) {
+      setGrowingArea(formatted);
+    }
+  }
+
+  function handleAutoCalculateGrowingArea() {
+    if (!canAutoCalculateArea) return;
+    const computed = Number(length.trim()) * Number(width.trim());
+    setGrowingArea(String(Number(computed.toFixed(2))));
+    setGrowingAreaManual(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -274,29 +321,33 @@ function GreenhouseDrawerInner({
       return;
     }
 
-    const totalAreaParsed = parseOptionalFloat(totalArea, "Total area", {
-      min: 0,
-    });
+    const totalAreaParsed = parseOptionalFloat(
+      totalArea,
+      `Total area (${getAreaUnitShortLabel(areaUnit)})`,
+      { min: 0 }
+    );
     if (totalAreaParsed.error) {
       setErrorMessage(totalAreaParsed.error);
       return;
     }
 
-    const lengthParsed = parseOptionalFloat(length, "Length", { min: 0 });
+    const lengthParsed = parseOptionalFloat(length, "Length (ft)", { min: 0 });
     if (lengthParsed.error) {
       setErrorMessage(lengthParsed.error);
       return;
     }
 
-    const widthParsed = parseOptionalFloat(width, "Width", { min: 0 });
+    const widthParsed = parseOptionalFloat(width, "Width (ft)", { min: 0 });
     if (widthParsed.error) {
       setErrorMessage(widthParsed.error);
       return;
     }
 
-    const growingAreaParsed = parseOptionalFloat(growingArea, "Growing area", {
-      min: 0,
-    });
+    const growingAreaParsed = parseOptionalFloat(
+      growingArea,
+      `Growing area (${getAreaUnitShortLabel(areaUnit)})`,
+      { min: 0 }
+    );
     if (growingAreaParsed.error) {
       setErrorMessage(growingAreaParsed.error);
       return;
@@ -801,19 +852,26 @@ function GreenhouseDrawerInner({
                     htmlFor="gh-length"
                     className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
-                    Length
+                    Length (ft)
                   </label>
-                  <input
-                    id="gh-length"
-                    type="number"
-                    step="any"
-                    min="0"
-                    disabled={submitting}
-                    value={length}
-                    onChange={(e) => setLength(e.target.value)}
-                    placeholder="e.g., 40"
-                    className={INPUT_CLASS}
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      id="gh-length"
+                      type="number"
+                      step="any"
+                      min="0"
+                      disabled={submitting}
+                      value={length}
+                      onChange={(e) =>
+                        handleDimensionChange(e.target.value, width)
+                      }
+                      placeholder="e.g., 100"
+                      className={`${INPUT_CLASS} pr-12`}
+                    />
+                    <span className="pointer-events-none absolute right-2 inline-flex h-8 items-center rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      ft
+                    </span>
+                  </div>
                 </div>
 
                 <div>
@@ -821,21 +879,48 @@ function GreenhouseDrawerInner({
                     htmlFor="gh-width"
                     className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
                   >
-                    Width
+                    Width (ft)
                   </label>
-                  <input
-                    id="gh-width"
-                    type="number"
-                    step="any"
-                    min="0"
-                    disabled={submitting}
-                    value={width}
-                    onChange={(e) => setWidth(e.target.value)}
-                    placeholder="e.g., 25"
-                    className={INPUT_CLASS}
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      id="gh-width"
+                      type="number"
+                      step="any"
+                      min="0"
+                      disabled={submitting}
+                      value={width}
+                      onChange={(e) =>
+                        handleDimensionChange(length, e.target.value)
+                      }
+                      placeholder="e.g., 30"
+                      className={`${INPUT_CLASS} pr-12`}
+                    />
+                    <span className="pointer-events-none absolute right-2 inline-flex h-8 items-center rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      ft
+                    </span>
+                  </div>
                 </div>
               </div>
+
+              {canAutoCalculateArea ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-3.5 py-2.5 text-xs dark:border-emerald-800/80 dark:bg-emerald-950/40">
+                  <span className="font-medium text-emerald-800 dark:text-emerald-300">
+                    Computed Footprint:
+                  </span>
+                  <span className="font-mono font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
+                    {AREA_NUMBER_FORMATTER.format(Number(length.trim()))} ft ×{" "}
+                    {AREA_NUMBER_FORMATTER.format(Number(width.trim()))} ft ={" "}
+                    {AREA_NUMBER_FORMATTER.format(
+                      Number(
+                        (
+                          Number(length.trim()) * Number(width.trim())
+                        ).toFixed(2)
+                      )
+                    )}{" "}
+                    sq. ft.
+                  </span>
+                </div>
+              ) : null}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -844,7 +929,7 @@ function GreenhouseDrawerInner({
                       htmlFor="gh-total-area"
                       className="block text-sm font-medium text-slate-700 dark:text-slate-300"
                     >
-                      Total Area
+                      Total Area ({getAreaUnitShortLabel(areaUnit)})
                     </label>
                     {canAutoCalculateArea ? (
                       <button
@@ -865,8 +950,11 @@ function GreenhouseDrawerInner({
                     min="0"
                     disabled={submitting}
                     value={totalArea}
-                    onChange={(e) => setTotalArea(e.target.value)}
-                    placeholder="e.g., 1000"
+                    onChange={(e) => {
+                      setTotalAreaManual(true);
+                      setTotalArea(e.target.value);
+                    }}
+                    placeholder="e.g., 3000"
                     className={INPUT_CLASS}
                   />
                 </div>
@@ -896,12 +984,25 @@ function GreenhouseDrawerInner({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="gh-growing-area"
-                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
-                  >
-                    Growing Area
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="gh-growing-area"
+                      className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                    >
+                      Total Growing Area ({getAreaUnitShortLabel(areaUnit)})
+                    </label>
+                    {canAutoCalculateArea ? (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleAutoCalculateGrowingArea}
+                        className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80 transition-colors hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800 dark:hover:bg-emerald-900 cursor-pointer"
+                      >
+                        <Calculator className="h-3 w-3" aria-hidden="true" />
+                        <span>Match L × W</span>
+                      </button>
+                    ) : null}
+                  </div>
                   <input
                     id="gh-growing-area"
                     type="number"
@@ -909,8 +1010,11 @@ function GreenhouseDrawerInner({
                     min="0"
                     disabled={submitting}
                     value={growingArea}
-                    onChange={(e) => setGrowingArea(e.target.value)}
-                    placeholder="e.g., 850"
+                    onChange={(e) => {
+                      setGrowingAreaManual(true);
+                      setGrowingArea(e.target.value);
+                    }}
+                    placeholder="e.g., 3000"
                     className={INPUT_CLASS}
                   />
                 </div>

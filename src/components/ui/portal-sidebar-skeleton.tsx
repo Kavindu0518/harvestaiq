@@ -32,8 +32,8 @@ export function PortalSidebarSkeleton({
 }) {
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden flex">
-      <aside className="relative z-10 hidden lg:flex lg:w-[256px] lg:flex-col border-r border-white/60 bg-white/90 p-4 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90">
-        <BrandLogo href={homeHref} />
+      <aside className="relative z-10 hidden lg:flex lg:w-[264px] lg:flex-col border-r border-white/60 bg-white/90 p-4 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90">
+        <BrandLogo variant="compact" href={homeHref} />
         <div className="mt-8 space-y-2">
           <div className="h-11 animate-pulse rounded-xl bg-white/80 dark:bg-slate-800" />
           <div className="h-11 animate-pulse rounded-xl bg-white/80 dark:bg-slate-800" />

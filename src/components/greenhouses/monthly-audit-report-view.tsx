@@ -41,6 +41,10 @@ import {
   getHarvestQualityMeta,
 } from "@/lib/harvests-constants";
 import { roundCurrency } from "@/lib/sales-constants";
+import {
+  formatAreaMetric,
+  formatDimensionsFeet,
+} from "@/lib/sri-lanka-locations";
 import { MonthlyAuditPrintDocument } from "@/components/reports/monthly-audit-print-document";
 
 interface MonthlyAuditReportViewProps {
@@ -511,6 +515,23 @@ export function MonthlyAuditReportView({
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {report.greenhouse.locationLabel}
                   </p>
+                  {(() => {
+                    const dims = formatDimensionsFeet(
+                      report.greenhouse.length,
+                      report.greenhouse.width
+                    );
+                    const area = formatAreaMetric(
+                      report.greenhouse.growingArea ??
+                        report.greenhouse.totalArea,
+                      report.greenhouse.areaUnit
+                    );
+                    const specs = [dims, area].filter(Boolean).join(" · ");
+                    return specs ? (
+                      <p className="mt-0.5 font-mono text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        {specs}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
 
                 <div>

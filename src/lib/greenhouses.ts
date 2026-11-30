@@ -19,8 +19,8 @@ export const GREENHOUSE_STATUSES = [
 ] as const;
 
 export const AREA_UNITS = [
-  "SQ_M",
   "SQ_FT",
+  "SQ_M",
   "ACRES",
   "HECTARES",
 ] as const;
@@ -195,17 +195,17 @@ export const createGreenhouseSchema = z.object({
     min: -180,
     max: 180,
   }),
-  totalArea: optionalNullableNumber({ label: "Total area", min: 0 }),
+  totalArea: optionalNullableNumber({ label: "Total area (sq. ft.)", min: 0 }),
   areaUnit: z
     .enum(AREA_UNITS, {
-      message: "Area unit must be SQ_M, SQ_FT, ACRES, or HECTARES.",
+      message: "Area unit must be SQ_FT, SQ_M, ACRES, or HECTARES.",
     })
     .nullable()
     .optional()
-    .transform((val) => (val === undefined ? "SQ_M" : val)),
-  length: optionalNullableNumber({ label: "Length", min: 0 }),
-  width: optionalNullableNumber({ label: "Width", min: 0 }),
-  growingArea: optionalNullableNumber({ label: "Growing area", min: 0 }),
+    .transform((val) => (val === undefined ? "SQ_FT" : val)),
+  length: optionalNullableNumber({ label: "Length (ft)", min: 0 }),
+  width: optionalNullableNumber({ label: "Width (ft)", min: 0 }),
+  growingArea: optionalNullableNumber({ label: "Growing area (sq. ft.)", min: 0 }),
   sectionCount: optionalNullableNumber({
     label: "Section count",
     min: 0,
@@ -239,16 +239,16 @@ export const updateGreenhouseSchema = z.object({
     min: -180,
     max: 180,
   }),
-  totalArea: optionalNullableNumber({ label: "Total area", min: 0 }),
+  totalArea: optionalNullableNumber({ label: "Total area (sq. ft.)", min: 0 }),
   areaUnit: z
     .enum(AREA_UNITS, {
-      message: "Area unit must be SQ_M, SQ_FT, ACRES, or HECTARES.",
+      message: "Area unit must be SQ_FT, SQ_M, ACRES, or HECTARES.",
     })
     .nullable()
     .optional(),
-  length: optionalNullableNumber({ label: "Length", min: 0 }),
-  width: optionalNullableNumber({ label: "Width", min: 0 }),
-  growingArea: optionalNullableNumber({ label: "Growing area", min: 0 }),
+  length: optionalNullableNumber({ label: "Length (ft)", min: 0 }),
+  width: optionalNullableNumber({ label: "Width (ft)", min: 0 }),
+  growingArea: optionalNullableNumber({ label: "Growing area (sq. ft.)", min: 0 }),
   sectionCount: optionalNullableNumber({
     label: "Section count",
     min: 0,

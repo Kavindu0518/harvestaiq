@@ -7,13 +7,24 @@ import { requirePortalSession } from "@/lib/require-route-auth";
 
 async function ManagerGreenhouseDetailContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
-  const [user, { id }] = await Promise.all([
+  const [user, { id }, resolvedSearchParams] = await Promise.all([
     requirePortalSession("/manager/greenhouses"),
     params,
+    searchParams,
   ]);
+
+  const requestedTab = resolvedSearchParams?.tab;
+  const initialTab =
+    requestedTab === "overhead" || requestedTab === "expenses"
+      ? "expenses"
+      : requestedTab === "audit"
+        ? "audit"
+        : "cycles";
 
   const detail = await getGreenhouseDetailForUser(id, {
     id: user.id,
@@ -33,6 +44,7 @@ async function ManagerGreenhouseDetailContent({
       initialCycles={detail.cycles}
       initialGeneralExpenses={detail.generalExpenses}
       initialAuditReport={detail.initialAuditReport}
+      initialTab={initialTab}
       basePath="/manager/greenhouses"
     />
   );
@@ -40,12 +52,17 @@ async function ManagerGreenhouseDetailContent({
 
 export default function ManagerGreenhouseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   return (
     <Suspense fallback={<PortalContentSkeleton showTable />}>
-      <ManagerGreenhouseDetailContent params={params} />
+      <ManagerGreenhouseDetailContent
+        params={params}
+        searchParams={searchParams}
+      />
     </Suspense>
   );
 }

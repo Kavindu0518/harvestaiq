@@ -42,12 +42,17 @@ enum AuthEventType {
   CROP_SCHEDULE_UPDATED
   CROP_DAILY_LOG_UPDATED
   CROP_WEEKLY_TEMPLATE_UPDATED
+  DAILY_ACTIVITY_RECORDED
+  DAILY_ACTIVITY_UPDATED
+  DAILY_ACTIVITY_DELETED
   HARVEST_RECORDED
   HARVEST_UPDATED
   HARVEST_DISPOSAL_RECORDED
   HARVEST_DISPOSAL_DELETED
   SALE_RECORDED
   SALE_UPDATED
+  BUYER_REGISTERED
+  BUYER_UPDATED
   CROP_CYCLE_EXPENSE_RECORDED
   GREENHOUSE_EXPENSE_RECORDED
   EXPENSE_UPDATED
@@ -125,7 +130,7 @@ model Greenhouse {
 
   // Physical Specifications
   totalArea       Float?
-  areaUnit        String?  @default("SQ_M")
+  areaUnit        String?  @default("SQ_FT")
   length          Float?
   width           Float?
   growingArea     Float?
@@ -182,12 +187,15 @@ model CropCycle {
   schedules           CropSchedule[]
   weeklyTemplates     CropWeeklyTemplate[]
   dailyLogs           CropDailyLog[]
+  dailyActivities     DailyActivity[]
   harvests            Harvest[]
   disposals           HarvestDisposal[]
   sales               Sale[]
   expenses            Expense[]
 
   @@index([greenhouseId, status])
+  @@index([greenhouseId, plantingDate])
+  @@index([status, updatedAt])
   @@map("crop_cycles")
 }
 
@@ -330,6 +338,7 @@ model CropDailyLog {
   updatedAt            DateTime  @updatedAt
 
   @@unique([cropCycleId, logDate])
+  @@index([logDate])
   @@map("crop_daily_logs")
 }
 
@@ -351,6 +360,8 @@ model Harvest {
   updatedAt       DateTime  @updatedAt
 
   @@index([cropCycleId, harvestDate])
+  @@index([cropCycleId, createdAt])
+  @@index([harvestDate])
   @@map("harvests")
 }
 
@@ -372,7 +383,29 @@ model HarvestDisposal {
 
   @@index([cropCycleId, disposalDate])
   @@index([harvestId])
+  @@index([disposalDate])
   @@map("harvest_disposals")
+}
+
+model Buyer {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  buyerCode             String   @unique // e.g. "BYR-001", "BYR-002"
+  name                  String   // Buyer Name or Company Name
+  contactPerson         String?
+  phone                 String?
+  location              String?
+  buyerType             String   @default("WHOLESALE") // WHOLESALE | RETAIL | SUPERMARKET | DIRECT | BROKER
+  defaultCommissionRate Float?   // Optional default commission % (e.g. 5.0)
+  status                String   @default("ACTIVE") // ACTIVE | INACTIVE
+  notes                 String?
+  sales                 Sale[]
+  createdById           String?  @db.ObjectId
+  createdByName         String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([status, name])
+  @@map("buyers")
 }
 
 model Sale {
@@ -382,6 +415,8 @@ model Sale {
   cropCycle        CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
   harvestId        String    @db.ObjectId
   harvest          Harvest   @relation(fields: [harvestId], references: [id], onDelete: Restrict)
+  buyerId          String?   @db.ObjectId
+  buyer            Buyer?    @relation(fields: [buyerId], references: [id], onDelete: SetNull)
   saleDate         DateTime
   soldQuantity     Float     // in kg
   pricePerKg       Float     // in LKR
@@ -397,7 +432,10 @@ model Sale {
   updatedAt        DateTime  @updatedAt
 
   @@index([cropCycleId, saleDate])
+  @@index([cropCycleId, createdAt])
   @@index([harvestId])
+  @@index([buyerId])
+  @@index([saleDate])
   @@map("sales")
 }
 
@@ -423,6 +461,27 @@ model Expense {
   updatedAt      DateTime   @updatedAt
 
   @@index([greenhouseId, scope, expenseDate])
+  @@index([greenhouseId, createdAt])
   @@index([cropCycleId, expenseDate])
+  @@index([expenseDate])
   @@map("expenses")
+}
+
+model DailyActivity {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  activityCode   String    @unique // e.g. "ACT-001", "ACT-002"
+  cropCycleId    String    @db.ObjectId
+  cropCycle      CropCycle @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  activityDate   DateTime
+  activityType   String    // WATERING | PRUNING | WEEDING | TRELLISING | PEST_CHECK | SANITATION | OTHER
+  title          String    // Short description of the task done
+  notes          String?   // Optional brief note
+  recordedById   String?   @db.ObjectId
+  recordedByName String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([cropCycleId, activityDate])
+  @@index([activityDate])
+  @@map("daily_activities")
 }

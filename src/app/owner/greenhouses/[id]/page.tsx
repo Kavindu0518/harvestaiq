@@ -10,13 +10,24 @@ import { requirePortalSession } from "@/lib/require-route-auth";
 
 async function OwnerGreenhouseDetailContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
-  const [user, { id }] = await Promise.all([
+  const [user, { id }, resolvedSearchParams] = await Promise.all([
     requirePortalSession("/owner/greenhouses"),
     params,
+    searchParams,
   ]);
+
+  const requestedTab = resolvedSearchParams?.tab;
+  const initialTab =
+    requestedTab === "overhead" || requestedTab === "expenses"
+      ? "expenses"
+      : requestedTab === "audit"
+        ? "audit"
+        : "cycles";
 
   const detail = await getGreenhouseDetailForUser(id, {
     id: user.id,
@@ -37,6 +48,7 @@ async function OwnerGreenhouseDetailContent({
         initialCycles={detail.cycles}
         initialGeneralExpenses={detail.generalExpenses}
         initialAuditReport={detail.initialAuditReport}
+        initialTab={initialTab}
         basePath="/owner/greenhouses"
       />
     </OwnerShell>
@@ -45,12 +57,17 @@ async function OwnerGreenhouseDetailContent({
 
 export default function OwnerGreenhouseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   return (
     <Suspense fallback={<OwnerPageSkeleton showTable />}>
-      <OwnerGreenhouseDetailContent params={params} />
+      <OwnerGreenhouseDetailContent
+        params={params}
+        searchParams={searchParams}
+      />
     </Suspense>
   );
 }

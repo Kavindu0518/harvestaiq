@@ -7,12 +7,11 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Sprout,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/app/actions/signout";
-import { BrandLogo } from "@/components/brand-logo";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export type SidebarIconComponent = LucideIcon;
@@ -267,67 +266,47 @@ export function PortalSidebarShell({
       <aside
         aria-label={sidebarAriaLabel}
         className={`hidden print:hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 border-r border-white/60 bg-white/90 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/90 transition-[width] duration-200 ${
-          sidebarCollapsed ? "lg:w-[76px]" : "lg:w-[256px]"
+          sidebarCollapsed ? "lg:w-[76px]" : "lg:w-[264px]"
         }`}
       >
         <div
-          className={`flex h-14 items-center border-b border-emerald-950/[0.06] dark:border-slate-800/80 ${
+          className={`flex h-16 items-center border-b border-emerald-950/[0.06] dark:border-slate-800/80 ${
             sidebarCollapsed
-              ? "justify-center gap-1 px-1.5"
+              ? "justify-center gap-1 px-1"
               : "justify-between gap-2 px-3"
           }`}
         >
           {!sidebarCollapsed ? (
             <>
-              <div className="flex min-w-0 items-center gap-2">
-                <Link
+              <div className="min-w-0 flex-1">
+                <BrandLogo
+                  variant="compact"
                   href={homeHref}
-                  className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-                >
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs"
-                    aria-hidden="true"
-                  >
-                    <Sprout className="h-5 w-5" />
-                  </span>
-                  <span className="flex flex-col leading-tight">
-                    <span className="flex items-center gap-1.5">
-                      <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                        Harvest
-                        <span className="text-emerald-600 dark:text-emerald-400">
-                          AIQ
-                        </span>
-                      </span>
-                      <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-700 uppercase dark:bg-emerald-500/15 dark:text-emerald-300">
-                        {brandBadge}
-                      </span>
-                    </span>
-                    <span className="text-[10px] font-medium tracking-wide text-slate-400 uppercase dark:text-slate-500">
-                      Agritech Cloud
-                    </span>
-                  </span>
-                </Link>
+                  ariaLabel={homeAriaLabel}
+                  badge={brandBadge}
+                  subtitle="Agritech Cloud"
+                  size="md"
+                />
               </div>
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(true)}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
               >
                 <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
               </button>
             </>
           ) : (
             <>
-              <Link
+              <BrandLogo
+                variant="compact"
                 href={homeHref}
-                aria-label={homeAriaLabel}
-                title={`HarvestAIQ (${brandBadge})`}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs"
-              >
-                <Sprout className="h-4 w-4" aria-hidden="true" />
-              </Link>
+                ariaLabel={homeAriaLabel}
+                iconOnly
+                size="sm"
+              />
               <button
                 type="button"
                 onClick={() => setSidebarCollapsed(false)}
@@ -354,7 +333,7 @@ export function PortalSidebarShell({
       {/* Main Column */}
       <div
         className={`relative z-10 flex min-w-0 flex-1 flex-col transition-[padding] duration-200 print:pl-0 ${
-          sidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-[256px]"
+          sidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-[264px]"
         }`}
       >
         <header className="sticky top-0 z-20 border-b border-white/50 bg-white/75 backdrop-blur-md dark:border-slate-800/70 dark:bg-slate-900/75 print:hidden">
@@ -371,7 +350,12 @@ export function PortalSidebarShell({
               </button>
 
               <div className="min-w-0 lg:hidden">
-                <BrandLogo href={homeHref} compactOnMobile />
+                <BrandLogo
+                  variant="compact"
+                  href={homeHref}
+                  compactOnMobile
+                  size="md"
+                />
               </div>
 
               <div className="hidden lg:flex lg:items-center lg:gap-2">
@@ -419,12 +403,16 @@ export function PortalSidebarShell({
             onClick={() => setMobileDrawerOpen(false)}
           />
           <div className="relative z-10 flex h-full w-[290px] max-w-[85vw] flex-col border-r border-white/60 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95">
-            <div className="flex h-14 items-center justify-between gap-2 border-b border-emerald-950/[0.08] px-4 dark:border-slate-800">
-              <div className="flex items-center gap-2 min-w-0">
-                <BrandLogo href={homeHref} compactOnMobile />
-                <span className="shrink-0 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-700 uppercase dark:bg-emerald-500/15 dark:text-emerald-300">
-                  {brandBadge}
-                </span>
+            <div className="flex h-16 items-center justify-between gap-2 border-b border-emerald-950/[0.08] px-3.5 dark:border-slate-800">
+              <div className="min-w-0 flex-1">
+                <BrandLogo
+                  variant="compact"
+                  href={homeHref}
+                  ariaLabel={homeAriaLabel}
+                  badge={brandBadge}
+                  subtitle="Agritech Cloud"
+                  size="md"
+                />
               </div>
               <button
                 type="button"

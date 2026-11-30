@@ -36,6 +36,7 @@ export function serializeSale(record: {
   grossSales: number;
   sellerCommission: number;
   netRevenue: number;
+  buyerId?: string | null;
   buyerName: string;
   buyerContact: string | null;
   notes: string | null;
@@ -62,6 +63,7 @@ export function serializeSale(record: {
     grossSales: record.grossSales,
     sellerCommission: record.sellerCommission,
     netRevenue: record.netRevenue,
+    buyerId: record.buyerId ?? null,
     buyerName: record.buyerName,
     buyerContact: record.buyerContact,
     notes: record.notes,
@@ -136,6 +138,10 @@ export const createSaleSchema = z.object({
   soldQuantity: positiveFiniteNumber("Sold quantity (kg)", 1_000_000, roundHarvestKg),
   pricePerKg: positiveFiniteNumber("Price per kg (LKR)", 1_000_000_000, roundCurrency),
   sellerCommission: nonNegativeCurrency("Seller commission (LKR)"),
+  buyerId: z
+    .union([objectIdSchema, z.null(), z.undefined()])
+    .transform((val) => val ?? null)
+    .optional(),
   buyerName: z
     .string()
     .trim()
@@ -171,6 +177,10 @@ export const updateSaleSchema = z
       roundCurrency
     ).optional(),
     sellerCommission: nonNegativeCurrency("Seller commission (LKR)").optional(),
+    buyerId: z
+      .union([objectIdSchema, z.null(), z.undefined()])
+      .transform((val) => (val === undefined ? undefined : val))
+      .optional(),
     buyerName: z
       .string()
       .trim()
@@ -187,6 +197,7 @@ export const updateSaleSchema = z
       data.soldQuantity !== undefined ||
       data.pricePerKg !== undefined ||
       data.sellerCommission !== undefined ||
+      data.buyerId !== undefined ||
       data.buyerName !== undefined ||
       data.buyerContact !== undefined ||
       data.notes !== undefined,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Calendar,
+  ClipboardList,
   Clock,
   DollarSign,
   FileText,
@@ -14,6 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { formatCycleDate } from "@/lib/crop-cycles-constants";
+import {
+  getDailyActivityTypeMeta,
+  type SerializedDailyActivity,
+} from "@/lib/daily-activities-constants";
 import {
   getExpenseCategoryMeta,
   getPaymentMethodLabel,
@@ -48,6 +53,11 @@ export type RecordDetailTarget =
       kind: "EXPENSE";
       record: SerializedExpense;
       cycleCode?: string;
+    }
+  | {
+      kind: "ACTIVITY";
+      record: SerializedDailyActivity;
+      cycleCode: string;
     };
 
 interface RecordDetailDrawerProps {
@@ -199,6 +209,21 @@ function RecordDetailDrawerInner({
           Icon: Receipt,
           badgeLabel: cat.label,
           badgeClass: cat.badgeClass,
+          notes: target.record.notes,
+          recordedBy: target.record.recordedByName,
+          createdAt: target.record.createdAt,
+          updatedAt: target.record.updatedAt,
+        };
+      }
+      case "ACTIVITY": {
+        const typeMeta = getDailyActivityTypeMeta(target.record.activityType);
+        return {
+          eyebrow: `${target.cycleCode} · DAILY FIELD ACTIVITY`,
+          code: target.record.activityCode,
+          title: target.record.title,
+          Icon: ClipboardList,
+          badgeLabel: typeMeta.label,
+          badgeClass: typeMeta.badgeClass,
           notes: target.record.notes,
           recordedBy: target.record.recordedByName,
           createdAt: target.record.createdAt,
@@ -444,6 +469,35 @@ function RecordDetailDrawerInner({
                   <dd className="mt-0.5 text-base font-extrabold text-rose-800 dark:text-rose-200 tabular-nums">
                     {formatLkr(target.record.amount)}
                   </dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
+
+          {target.kind === "ACTIVITY" ? (
+            <section className="rounded-2xl border border-emerald-950/[0.08] bg-[#F8FAF9] p-4 dark:border-slate-800 dark:bg-slate-800/50">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Field Activity Details
+              </h3>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+                <DetailField
+                  label="Activity Date"
+                  value={formatCycleDate(target.record.activityDate)}
+                />
+                <DetailField
+                  label="Activity Type"
+                  value={getDailyActivityTypeMeta(target.record.activityType).label}
+                />
+                <DetailField label="Crop Cycle" value={target.cycleCode} />
+                <DetailField
+                  label="Logged By"
+                  value={target.record.recordedByName}
+                />
+                <div className="col-span-2">
+                  <DetailField
+                    label="Task Summary"
+                    value={target.record.title}
+                  />
                 </div>
               </dl>
             </section>

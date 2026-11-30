@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -32,10 +32,12 @@ import type { SerializedGreenhouse } from "@/lib/greenhouses";
 import type { SerializedExpense } from "@/lib/expenses-constants";
 import {
   formatAreaMetric,
+  formatDimensionsFeet,
   formatLocationSummary,
   getGreenhouseTypeLabel,
   GREENHOUSE_STATUS_BADGE_CLASSES,
 } from "@/lib/sri-lanka-locations";
+import { dispatchNavContextRefresh } from "@/components/layout/greenhouse-left-sidebar";
 import { PageHeroBanner } from "@/components/ui/page-hero-banner";
 import { GreenhouseDrawer } from "./greenhouse-drawer";
 import { GreenhouseGeneralExpenses } from "./greenhouse-general-expenses";
@@ -49,7 +51,24 @@ interface GreenhouseDetailViewProps {
   initialCycles: SerializedCropCycle[];
   initialGeneralExpenses: SerializedExpense[];
   initialAuditReport: MonthlyAuditReportData | null;
+  initialTab?: GreenhouseTabKey;
   basePath: "/owner/greenhouses" | "/manager/greenhouses";
+}
+
+function normalizeGreenhouseTab(raw: string | null): GreenhouseTabKey | null {
+  if (!raw) return null;
+  const val = raw.trim().toLowerCase();
+  if (val === "overhead" || val === "expenses") return "expenses";
+  if (val === "audit") return "audit";
+  if (val === "cycles") return "cycles";
+  return null;
+}
+
+function toCanonicalGreenhouseTabParam(
+  tab: GreenhouseTabKey
+): "cycles" | "overhead" | "audit" {
+  if (tab === "expenses") return "overhead";
+  return tab;
 }
 
 export function GreenhouseDetailView({
@@ -57,14 +76,32 @@ export function GreenhouseDetailView({
   initialCycles,
   initialGeneralExpenses,
   initialAuditReport,
+  initialTab = "cycles",
   basePath,
 }: GreenhouseDetailViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const [greenhouse, setGreenhouse] =
     useState<SerializedGreenhouse>(initialGreenhouse);
   const [cycles, setCycles] = useState<SerializedCropCycle[]>(initialCycles);
-  const [activeTab, setActiveTab] = useState<GreenhouseTabKey>("cycles");
+  const urlTabRaw = searchParams.get("tab");
+  const normalizedUrlTab = normalizeGreenhouseTab(urlTabRaw);
+  const [tabOverride, setTabOverride] = useState<{
+    tab: GreenhouseTabKey;
+    urlKey: string;
+  }>({ tab: normalizedUrlTab ?? initialTab, urlKey: urlTabRaw ?? "" });
+  const activeTab: GreenhouseTabKey =
+    (urlTabRaw ?? "") !== tabOverride.urlKey
+      ? (normalizedUrlTab ?? initialTab)
+      : tabOverride.tab;
+
+  function handleSelectTab(nextTab: GreenhouseTabKey) {
+    const param = toCanonicalGreenhouseTabParam(nextTab);
+    setTabOverride({ tab: nextTab, urlKey: param });
+    router.replace(`${pathname}?tab=${param}`, { scroll: false });
+  }
   const [auditRefreshSignal, setAuditRefreshSignal] = useState(0);
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
   const [startCycleOpen, setStartCycleOpen] = useState(false);
@@ -87,6 +124,10 @@ export function GreenhouseDetailView({
     greenhouse.growingArea,
     greenhouse.areaUnit
   );
+  const dimensionsLabel = formatDimensionsFeet(
+    greenhouse.length,
+    greenhouse.width
+  );
   const typeLabel = getGreenhouseTypeLabel(greenhouse.greenhouseType);
 
   function handleGreenhouseUpdated(updated: SerializedGreenhouse) {
@@ -95,6 +136,7 @@ export function GreenhouseDetailView({
     toast.success("Greenhouse Updated", {
       description: `${updated.name} (${updated.greenhouseCode}) saved successfully.`,
     });
+    dispatchNavContextRefresh();
     router.refresh();
   }
 
@@ -108,6 +150,7 @@ export function GreenhouseDetailView({
     toast.success("Crop Cycle Started", {
       description: `${createdCycle.cycleCode} (${createdCycle.cropName}) is now ACTIVE in ${greenhouse.greenhouseCode}.`,
     });
+    dispatchNavContextRefresh();
     router.refresh();
   }
 
@@ -181,6 +224,11 @@ export function GreenhouseDetailView({
               {location.primary} · {location.secondary}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
+              {dimensionsLabel ? (
+                <span className="inline-flex rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                  {dimensionsLabel}
+                </span>
+              ) : null}
               {totalAreaLabel ? (
                 <span className="inline-flex rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
                   Total: {totalAreaLabel}
@@ -212,7 +260,7 @@ export function GreenhouseDetailView({
             type="button"
             role="tab"
             aria-selected={activeTab === "cycles"}
-            onClick={() => setActiveTab("cycles")}
+            onClick={() => handleSelectTab("cycles")}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               activeTab === "cycles"
                 ? "bg-emerald-600 text-white shadow-xs"
@@ -227,7 +275,7 @@ export function GreenhouseDetailView({
             type="button"
             role="tab"
             aria-selected={activeTab === "expenses"}
-            onClick={() => setActiveTab("expenses")}
+            onClick={() => handleSelectTab("expenses")}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               activeTab === "expenses"
                 ? "bg-emerald-600 text-white shadow-xs"
@@ -242,7 +290,7 @@ export function GreenhouseDetailView({
             type="button"
             role="tab"
             aria-selected={activeTab === "audit"}
-            onClick={() => setActiveTab("audit")}
+            onClick={() => handleSelectTab("audit")}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
               activeTab === "audit"
                 ? "bg-emerald-600 text-white shadow-xs"
@@ -475,9 +523,7 @@ export function GreenhouseDetailView({
                 Dimensions (L × W)
               </dt>
               <dd className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">
-                {greenhouse.length !== null && greenhouse.width !== null
-                  ? `${greenhouse.length} × ${greenhouse.width}`
-                  : "—"}
+                {dimensionsLabel ?? "—"}
               </dd>
             </div>
             <div>

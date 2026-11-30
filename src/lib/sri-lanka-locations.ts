@@ -83,31 +83,31 @@ export const AREA_UNIT_OPTIONS: readonly {
   value: AreaUnit;
   label: string;
   shortLabel: string;
-  toSqMeters: number;
+  toSqFeet: number;
 }[] = [
+  {
+    value: "SQ_FT",
+    label: "Square Feet (sq. ft.)",
+    shortLabel: "sq. ft.",
+    toSqFeet: 1,
+  },
   {
     value: "SQ_M",
     label: "Square Meters (m²)",
     shortLabel: "m²",
-    toSqMeters: 1,
-  },
-  {
-    value: "SQ_FT",
-    label: "Square Feet (ft²)",
-    shortLabel: "ft²",
-    toSqMeters: 0.09290304,
+    toSqFeet: 10.7639104167,
   },
   {
     value: "ACRES",
     label: "Acres",
     shortLabel: "ac",
-    toSqMeters: 4046.8564224,
+    toSqFeet: 43560,
   },
   {
     value: "HECTARES",
     label: "Hectares",
     shortLabel: "ha",
-    toSqMeters: 10000,
+    toSqFeet: 107639.104167,
   },
 ];
 
@@ -117,7 +117,7 @@ const TYPE_LABELS: Record<string, string> = Object.fromEntries(
 
 const AREA_UNIT_MAP: Record<
   string,
-  { label: string; shortLabel: string; toSqMeters: number }
+  { label: string; shortLabel: string; toSqFeet: number }
 > = Object.fromEntries(
   AREA_UNIT_OPTIONS.map((item) => [item.value, item])
 );
@@ -127,18 +127,18 @@ export function getGreenhouseTypeLabel(type: string): string {
 }
 
 export function getAreaUnitShortLabel(unit: string | null | undefined): string {
-  if (!unit) return "m²";
+  if (!unit) return "sq. ft.";
   return AREA_UNIT_MAP[unit]?.shortLabel ?? unit;
 }
 
-export function convertAreaToSqMeters(
+export function convertAreaToSqFeet(
   value: number | null | undefined,
   unit: string | null | undefined
 ): number {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return 0;
   }
-  const factor = unit ? (AREA_UNIT_MAP[unit]?.toSqMeters ?? 1) : 1;
+  const factor = unit ? (AREA_UNIT_MAP[unit]?.toSqFeet ?? 1) : 1;
   return value * factor;
 }
 
@@ -150,14 +150,14 @@ export function getDistrictsForProvince(province: string): readonly string[] {
 }
 
 export const AREA_NUMBER_FORMATTER = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 1,
+  maximumFractionDigits: 2,
 });
 
 export interface GreenhouseKpis {
   total: number;
   active: number;
   maintenanceOrInactive: number;
-  totalGrowingAreaSqM: number;
+  totalGrowingAreaSqFt: number;
   growingAreaDisplay: string;
 }
 
@@ -166,7 +166,7 @@ export function computeGreenhouseKpis(
 ): GreenhouseKpis {
   let active = 0;
   let maintenanceOrInactive = 0;
-  let totalGrowingAreaSqM = 0;
+  let totalGrowingAreaSqFt = 0;
 
   for (const gh of greenhouses) {
     if (gh.status === "ACTIVE") {
@@ -174,15 +174,16 @@ export function computeGreenhouseKpis(
     } else if (gh.status === "MAINTENANCE" || gh.status === "INACTIVE") {
       maintenanceOrInactive += 1;
     }
-    totalGrowingAreaSqM += convertAreaToSqMeters(gh.growingArea, gh.areaUnit);
+    const rawFootprint = gh.growingArea ?? gh.totalArea;
+    totalGrowingAreaSqFt += convertAreaToSqFeet(rawFootprint, gh.areaUnit);
   }
 
   return {
     total: greenhouses.length,
     active,
     maintenanceOrInactive,
-    totalGrowingAreaSqM,
-    growingAreaDisplay: `${AREA_NUMBER_FORMATTER.format(totalGrowingAreaSqM)} m²`,
+    totalGrowingAreaSqFt,
+    growingAreaDisplay: `${AREA_NUMBER_FORMATTER.format(totalGrowingAreaSqFt)} sq. ft.`,
   };
 }
 
@@ -194,6 +195,23 @@ export function formatAreaMetric(
     return null;
   }
   return `${AREA_NUMBER_FORMATTER.format(value)} ${getAreaUnitShortLabel(unit)}`;
+}
+
+export function formatDimensionsFeet(
+  length: number | null | undefined,
+  width: number | null | undefined
+): string | null {
+  if (
+    length === null ||
+    length === undefined ||
+    width === null ||
+    width === undefined ||
+    !Number.isFinite(length) ||
+    !Number.isFinite(width)
+  ) {
+    return null;
+  }
+  return `${AREA_NUMBER_FORMATTER.format(length)} ft × ${AREA_NUMBER_FORMATTER.format(width)} ft`;
 }
 
 export function formatLocationSummary(gh: {

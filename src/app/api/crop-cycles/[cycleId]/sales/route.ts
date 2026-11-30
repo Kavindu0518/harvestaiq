@@ -204,6 +204,28 @@ export async function POST(
     const grossSales = roundCurrency(data.soldQuantity * data.pricePerKg);
     const netRevenue = roundCurrency(grossSales - data.sellerCommission);
 
+    let resolvedBuyerId: string | null = data.buyerId ?? null;
+    let resolvedBuyerName = data.buyerName;
+    let resolvedBuyerContact = data.buyerContact ?? null;
+
+    if (resolvedBuyerId) {
+      const buyer = await prisma.buyer.findUnique({
+        where: { id: resolvedBuyerId },
+        select: { id: true, name: true, phone: true },
+      });
+      if (!buyer) {
+        return NextResponse.json(
+          { error: "Selected buyer could not be found." },
+          { status: 400 }
+        );
+      }
+      resolvedBuyerId = buyer.id;
+      resolvedBuyerName = buyer.name;
+      if (!resolvedBuyerContact && buyer.phone) {
+        resolvedBuyerContact = buyer.phone;
+      }
+    }
+
     let created = null;
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const nextCode = await getNextSaleCode();
@@ -213,14 +235,15 @@ export async function POST(
             saleCode: nextCode,
             cropCycleId: cycle.id,
             harvestId: harvest.id,
+            buyerId: resolvedBuyerId,
             saleDate: data.saleDate,
             soldQuantity: data.soldQuantity,
             pricePerKg: data.pricePerKg,
             grossSales,
             sellerCommission: data.sellerCommission,
             netRevenue,
-            buyerName: data.buyerName,
-            buyerContact: data.buyerContact ?? null,
+            buyerName: resolvedBuyerName,
+            buyerContact: resolvedBuyerContact,
             notes: data.notes ?? null,
             recordedById: actor.id,
             recordedByName: actor.name,

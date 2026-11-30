@@ -14,7 +14,9 @@ import {
   buildCycleMonthOptions,
   buildMonthBuckets,
   formatMonthHeading,
+  getColomboCurrentMonth,
   getColomboTodayString,
+  resolveDefaultSelectedMonth,
 } from "@/lib/crop-routine-constants";
 import {
   computeExpenseSummary,
@@ -70,9 +72,25 @@ export function CropExpensesView({
   const router = useRouter();
   const isCompleted = cycleStatus === "COMPLETED";
   const todayStr = useMemo(() => getColomboTodayString(), []);
+  const currentMonth = useMemo(() => getColomboCurrentMonth(), []);
+  const defaultSelectedMonth = useMemo(
+    () =>
+      resolveDefaultSelectedMonth({
+        isCompleted,
+        currentMonth,
+        dateStrings: [
+          ...expenses.map((e) => e.expenseDate),
+          ...sales.map((s) => s.saleDate),
+        ],
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
-  const [selectedMonth, setSelectedMonth] = useState<string>("ALL");
-  const [exportPeriod, setExportPeriod] = useState<string>("ALL");
+  const [selectedMonth, setSelectedMonth] =
+    useState<string>(defaultSelectedMonth);
+  const [exportPeriod, setExportPeriod] =
+    useState<string>(defaultSelectedMonth);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingExpense, setEditingExpense] =
     useState<SerializedExpense | null>(null);

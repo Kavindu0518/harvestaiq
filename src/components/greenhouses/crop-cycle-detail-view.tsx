@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
   Camera,
   CalendarClock,
   CheckCircle2,
+  ClipboardList,
   DollarSign,
   FileDown,
   Flag,
@@ -43,6 +44,7 @@ import type {
   SerializedCropWeeklyTemplate,
 } from "@/lib/crop-routine-constants";
 import type { SerializedExpense } from "@/lib/expenses-constants";
+import type { SerializedDailyActivity } from "@/lib/daily-activities-constants";
 import {
   roundHarvestKg,
   type SerializedHarvest,
@@ -57,9 +59,11 @@ import {
 import { formatHarvestKg } from "@/lib/harvests-constants";
 import { getColomboTodayString } from "@/lib/crop-routine-constants";
 import { triggerPrintAfterRender } from "@/components/reports/export-pdf-popover";
+import { dispatchNavContextRefresh } from "@/components/layout/greenhouse-left-sidebar";
 import { FinalCycleReportPrintDocument } from "@/components/reports/final-cycle-print-document";
 import { PageHeroBanner } from "@/components/ui/page-hero-banner";
 import { CompleteCycleDrawer } from "./complete-cycle-drawer";
+import { CropDailyActivitiesView } from "./crop-daily-activities-view";
 import { CropExpensesView } from "./crop-expenses-view";
 import { CropHarvestsView } from "./crop-harvests-view";
 import { CropProgressGallery } from "./crop-progress-gallery";
@@ -71,6 +75,7 @@ type WorkspaceTabKey =
   | "overview"
   | "gallery"
   | "schedule"
+  | "activities"
   | "harvests"
   | "sales"
   | "expenses";
@@ -101,6 +106,13 @@ const WORKSPACE_TABS: readonly {
     description:
       "Track daily fertilizer, nutrient, fungicide, and insecticide routines across the month.",
     icon: CalendarClock,
+  },
+  {
+    key: "activities",
+    label: "Daily Activities",
+    description:
+      "Log day-to-day watering, pruning, weeding, trellising, scouting, and sanitation work.",
+    icon: ClipboardList,
   },
   {
     key: "harvests",
@@ -139,6 +151,7 @@ interface CropCycleDetailViewProps {
   initialDisposals: SerializedHarvestDisposal[];
   initialSales: SerializedSale[];
   initialExpenses: SerializedExpense[];
+  initialActivities?: SerializedDailyActivity[];
   initialCompletionSnapshot: CycleCompletionSnapshot;
   initialTab?: WorkspaceTabKey;
   currentUser: {
@@ -194,6 +207,17 @@ function sortExpensesDescending(
   });
 }
 
+function sortActivitiesDescending(
+  items: readonly SerializedDailyActivity[]
+): SerializedDailyActivity[] {
+  return [...items].sort((a, b) => {
+    const dateDiff =
+      new Date(b.activityDate).getTime() - new Date(a.activityDate).getTime();
+    if (dateDiff !== 0) return dateDiff;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+}
+
 function reconcileHarvestsWithAllocations(
   harvestList: readonly SerializedHarvest[],
   salesList: readonly SerializedSale[],
@@ -232,6 +256,27 @@ function reconcileHarvestsWithAllocations(
   );
 }
 
+function normalizeCycleTab(raw: string | null): WorkspaceTabKey | null {
+  if (!raw) return null;
+  const val = raw.trim().toLowerCase();
+  if (val === "progress" || val === "gallery") return "gallery";
+  if (val === "routine" || val === "schedule") return "schedule";
+  if (val === "activities") return "activities";
+  if (val === "harvests") return "harvests";
+  if (val === "sales") return "sales";
+  if (val === "expenses") return "expenses";
+  if (val === "overview") return "overview";
+  return null;
+}
+
+function toCanonicalCycleTabParam(
+  tab: WorkspaceTabKey
+): "overview" | "progress" | "routine" | "activities" | "harvests" | "sales" | "expenses" {
+  if (tab === "gallery") return "progress";
+  if (tab === "schedule") return "routine";
+  return tab;
+}
+
 export function CropCycleDetailView({
   cycle: initialCycle,
   initialProgressRecords,
@@ -242,24 +287,46 @@ export function CropCycleDetailView({
   initialDisposals,
   initialSales,
   initialExpenses,
+  initialActivities = [],
   initialCompletionSnapshot,
   initialTab = "overview",
   currentUser,
   basePath,
 }: CropCycleDetailViewProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [cycle, setCycle] =
     useState<SerializedCropCycleWithGreenhouse>(initialCycle);
   const [finalSnapshotOverride, setFinalSnapshotOverride] =
     useState<CycleCompletionSnapshot | null>(null);
   const [completeDrawerOpen, setCompleteDrawerOpen] = useState(false);
   const [printFinalReportActive, setPrintFinalReportActive] = useState(false);
-  const [activeTab, setActiveTab] = useState<WorkspaceTabKey>(initialTab);
+
+  const urlTabRaw = searchParams.get("tab");
+  const normalizedUrlTab = normalizeCycleTab(urlTabRaw);
+  const [tabOverride, setTabOverride] = useState<{
+    tab: WorkspaceTabKey;
+    urlKey: string;
+  }>({ tab: normalizedUrlTab ?? initialTab, urlKey: urlTabRaw ?? "" });
+  const activeTab: WorkspaceTabKey =
+    (urlTabRaw ?? "") !== tabOverride.urlKey
+      ? (normalizedUrlTab ?? initialTab)
+      : tabOverride.tab;
+
+  function handleSelectTab(nextTab: WorkspaceTabKey) {
+    const param = toCanonicalCycleTabParam(nextTab);
+    setTabOverride({ tab: nextTab, urlKey: param });
+    router.replace(`${pathname}?tab=${param}`, { scroll: false });
+  }
   const [progressCount, setProgressCount] = useState(
     initialProgressRecords.length
   );
   const [routineLoggedCount, setRoutineLoggedCount] = useState(
     initialDailyLogs.length
+  );
+  const [activities, setActivities] = useState<SerializedDailyActivity[]>(() =>
+    sortActivitiesDescending(initialActivities)
   );
   const [harvests, setHarvests] =
     useState<SerializedHarvest[]>(initialHarvests);
@@ -353,13 +420,13 @@ export function CropCycleDetailView({
   function handleStartAdjustSales(draft: PendingHarvestEdit) {
     setPendingHarvestEdit(draft);
     setSalesHarvestFilterId(draft.harvestId);
-    setActiveTab("sales");
+    handleSelectTab("sales");
   }
 
   function handleReturnToHarvestEdit() {
     if (!pendingHarvestEdit) return;
     setSalesHarvestFilterId(null);
-    setActiveTab("harvests");
+    handleSelectTab("harvests");
     setAutoOpenHarvestId(pendingHarvestEdit.harvestId);
   }
 
@@ -391,7 +458,7 @@ export function CropCycleDetailView({
         `Sales adjusted! Returning to ${pendingHarvestEdit.harvestCode}...`
       );
       setSalesHarvestFilterId(null);
-      setActiveTab("harvests");
+      handleSelectTab("harvests");
       setAutoOpenHarvestId(pendingHarvestEdit.harvestId);
     }
   }
@@ -449,6 +516,31 @@ export function CropCycleDetailView({
   function handleExpenseDeleted(deletedExpense: SerializedExpense) {
     setExpenses((prev) =>
       prev.filter((item) => item.id !== deletedExpense.id)
+    );
+  }
+
+  function handleActivityCreated(savedActivity: SerializedDailyActivity) {
+    setActivities((prev) =>
+      sortActivitiesDescending([
+        savedActivity,
+        ...prev.filter((item) => item.id !== savedActivity.id),
+      ])
+    );
+  }
+
+  function handleActivityUpdated(updatedActivity: SerializedDailyActivity) {
+    setActivities((prev) =>
+      sortActivitiesDescending(
+        prev.map((item) =>
+          item.id === updatedActivity.id ? updatedActivity : item
+        )
+      )
+    );
+  }
+
+  function handleActivityDeleted(deletedActivity: SerializedDailyActivity) {
+    setActivities((prev) =>
+      prev.filter((item) => item.id !== deletedActivity.id)
     );
   }
 
@@ -532,6 +624,7 @@ export function CropCycleDetailView({
     setCycle(updatedCycle);
     setFinalSnapshotOverride(finalSnapshot);
     setCompleteDrawerOpen(false);
+    dispatchNavContextRefresh();
     router.refresh();
   }
 
@@ -748,7 +841,7 @@ export function CropCycleDetailView({
               type="button"
               role="tab"
               aria-selected={selected}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => handleSelectTab(tab.key)}
               className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 selected
                   ? "bg-emerald-600 text-white shadow-xs"
@@ -759,6 +852,7 @@ export function CropCycleDetailView({
               <span>{tab.label}</span>
               {tab.key === "gallery" ||
               tab.key === "schedule" ||
+              tab.key === "activities" ||
               tab.key === "harvests" ||
               tab.key === "sales" ||
               tab.key === "expenses" ? (
@@ -773,11 +867,13 @@ export function CropCycleDetailView({
                     ? progressCount
                     : tab.key === "schedule"
                       ? routineLoggedCount
-                      : tab.key === "harvests"
-                        ? harvests.length
-                        : tab.key === "sales"
-                          ? sales.length
-                          : expenses.length}
+                      : tab.key === "activities"
+                        ? activities.length
+                        : tab.key === "harvests"
+                          ? harvests.length
+                          : tab.key === "sales"
+                            ? sales.length
+                            : expenses.length}
                 </span>
               ) : null}
             </button>
@@ -1047,6 +1143,23 @@ export function CropCycleDetailView({
             onLoggedCountChange={setRoutineLoggedCount}
           />
         </div>
+      ) : activeTab === "activities" ? (
+        <div role="tabpanel">
+          <CropDailyActivitiesView
+            cycleId={cycle.id}
+            cycleCode={cycle.cycleCode}
+            cropName={cycle.cropName}
+            cycleStatus={cycle.status}
+            plantingDateIso={cycle.plantingDate}
+            greenhouseCode={cycle.greenhouse.greenhouseCode}
+            greenhouseName={cycle.greenhouse.name}
+            preparedByText={preparedByText}
+            activities={activities}
+            onActivityCreated={handleActivityCreated}
+            onActivityUpdated={handleActivityUpdated}
+            onActivityDeleted={handleActivityDeleted}
+          />
+        </div>
       ) : activeTab === "harvests" ? (
         <div role="tabpanel">
           <CropHarvestsView
@@ -1120,7 +1233,7 @@ export function CropCycleDetailView({
         open={completeDrawerOpen}
         cycle={cycle}
         snapshot={liveSnapshot}
-        onNavigateToTab={(targetTab) => setActiveTab(targetTab)}
+        onNavigateToTab={(targetTab) => handleSelectTab(targetTab)}
         onClose={() => setCompleteDrawerOpen(false)}
         onCompleted={handleCycleCompleted}
       />

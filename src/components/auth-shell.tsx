@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BrandLogo } from "./brand-logo";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { ThemeToggle } from "./theme-toggle";
 
 interface AuthShellProps {
@@ -31,6 +31,9 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
       <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
         <div className="w-full max-w-md">
           <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85 sm:p-8">
+            <div className="mb-5 flex justify-center">
+              <BrandLogo variant="full" href={null} size="sm" />
+            </div>
             <div className="mb-6">
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {title}

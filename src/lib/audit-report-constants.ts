@@ -138,6 +138,9 @@ export interface MonthlyAuditReportData {
     status: string;
     locationLabel: string;
     totalArea: number | null;
+    growingArea: number | null;
+    length: number | null;
+    width: number | null;
     areaUnit: string | null;
   };
   activeCropCycles: AuditActiveCycleMeta[];

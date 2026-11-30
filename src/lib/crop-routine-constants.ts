@@ -239,6 +239,34 @@ export function buildMonthBuckets(
     }));
 }
 
+export function resolveDefaultSelectedMonth(options: {
+  isCompleted: boolean;
+  dateStrings: readonly string[];
+  currentMonth?: string;
+}): string {
+  const currentMonth = options.currentMonth ?? getColomboCurrentMonth();
+  if (!options.isCompleted) {
+    return currentMonth;
+  }
+
+  const hasCurrentMonthRecord = options.dateStrings.some(
+    (d) => d && d.slice(0, 7) === currentMonth
+  );
+  if (hasCurrentMonthRecord) {
+    return currentMonth;
+  }
+
+  let latestMonth: string | null = null;
+  for (const d of options.dateStrings) {
+    if (!d || d.length < 7) continue;
+    const month = d.slice(0, 7);
+    if (!latestMonth || month > latestMonth) {
+      latestMonth = month;
+    }
+  }
+  return latestMonth ?? "ALL";
+}
+
 export function formatDisplayDateWithDay(logDate: string): string {
   const [y, m, d] = logDate.split("-").map(Number);
   return new Intl.DateTimeFormat("en-US", {

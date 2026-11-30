@@ -277,29 +277,46 @@ export async function getGreenhouseDetailForUser(
     return null;
   }
 
-  const greenhouse = await prisma.greenhouse.findUnique({
-    where: { id: greenhouseId },
-    include: {
-      _count: {
-        select: { cropCycles: true },
+  const [greenhouse, liveUser] = await Promise.all([
+    prisma.greenhouse.findUnique({
+      where: { id: greenhouseId },
+      include: {
+        _count: {
+          select: { cropCycles: true },
+        },
       },
-    },
-  });
+    }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { role: true, assignedGreenhouses: true },
+    }),
+  ]);
 
   if (!greenhouse) {
     return null;
   }
 
-  const allowed = await hasGreenhouseScopeAccess(
-    user,
-    greenhouse.greenhouseCode
-  );
+  const effectiveRole = liveUser?.role ?? user.role;
+  const effectiveAssigned =
+    liveUser?.assignedGreenhouses ?? user.assignedGreenhouses;
+  const allowed =
+    effectiveRole === "OWNER_ADMIN" ||
+    effectiveAssigned.includes("ALL") ||
+    effectiveAssigned.includes(greenhouse.greenhouseCode);
+
   if (!allowed) {
     return null;
   }
 
   const currentMonth = getColomboCurrentMonth();
-  const [cycles, generalExpenseData, initialAuditReport] = await Promise.all([
+  const [
+    cycles,
+    generalExpenseData,
+    initialAuditReport,
+    harvestRows,
+    saleRows,
+    directExpenseRows,
+  ] = await Promise.all([
     prisma.cropCycle.findMany({
       where: { greenhouseId: greenhouse.id },
       orderBy: [{ plantingDate: "desc" }, { createdAt: "desc" }],
@@ -314,29 +331,22 @@ export async function getGreenhouseDetailForUser(
       name: user.name || "Operations",
       userCode: user.userCode || "STAFF",
     }),
+    prisma.harvest.findMany({
+      where: { cropCycle: { greenhouseId: greenhouse.id } },
+      select: { cropCycleId: true, harvestQuantity: true },
+    }),
+    prisma.sale.findMany({
+      where: { cropCycle: { greenhouseId: greenhouse.id } },
+      select: { cropCycleId: true, netRevenue: true },
+    }),
+    prisma.expense.findMany({
+      where: {
+        greenhouseId: greenhouse.id,
+        scope: "CROP_CYCLE",
+      },
+      select: { cropCycleId: true, amount: true },
+    }),
   ]);
-
-  const cycleIds = cycles.map((c) => c.id);
-  const [harvestRows, saleRows, directExpenseRows] =
-    cycleIds.length > 0
-      ? await Promise.all([
-          prisma.harvest.findMany({
-            where: { cropCycleId: { in: cycleIds } },
-            select: { cropCycleId: true, harvestQuantity: true },
-          }),
-          prisma.sale.findMany({
-            where: { cropCycleId: { in: cycleIds } },
-            select: { cropCycleId: true, netRevenue: true },
-          }),
-          prisma.expense.findMany({
-            where: {
-              cropCycleId: { in: cycleIds },
-              scope: "CROP_CYCLE",
-            },
-            select: { cropCycleId: true, amount: true },
-          }),
-        ])
-      : [[], [], []];
 
   const harvestedByCycle = new Map<string, number>();
   for (const h of harvestRows) {
@@ -399,30 +409,39 @@ export async function getCropCycleDetailForUser(
     return null;
   }
 
-  const cycle = await prisma.cropCycle.findUnique({
-    where: { id: cycleId },
-    include: {
-      facilities: {
-        orderBy: { createdAt: "asc" },
-      },
-      greenhouse: {
-        include: {
-          _count: {
-            select: { cropCycles: true },
+  const [cycle, liveUser] = await Promise.all([
+    prisma.cropCycle.findUnique({
+      where: { id: cycleId },
+      include: {
+        facilities: {
+          orderBy: { createdAt: "asc" },
+        },
+        greenhouse: {
+          include: {
+            _count: {
+              select: { cropCycles: true },
+            },
           },
         },
       },
-    },
-  });
+    }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { role: true, assignedGreenhouses: true },
+    }),
+  ]);
 
   if (!cycle || cycle.greenhouseId !== greenhouseId) {
     return null;
   }
 
-  const allowed = await hasGreenhouseScopeAccess(
-    user,
-    cycle.greenhouse.greenhouseCode
-  );
+  const effectiveRole = liveUser?.role ?? user.role;
+  const effectiveAssigned =
+    liveUser?.assignedGreenhouses ?? user.assignedGreenhouses;
+  const allowed =
+    effectiveRole === "OWNER_ADMIN" ||
+    effectiveAssigned.includes("ALL") ||
+    effectiveAssigned.includes(cycle.greenhouse.greenhouseCode);
   if (!allowed) {
     return null;
   }

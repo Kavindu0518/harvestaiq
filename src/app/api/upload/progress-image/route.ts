@@ -1,8 +1,12 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
+import {
+  isCloudinaryConfigured,
+  uploadProgressImageToCloudinary,
+} from "@/lib/cloudinary";
 import { requireProgressActor } from "@/lib/crop-progress";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -85,69 +89,38 @@ export async function POST(request: Request) {
 
     if (!matchesImageSignature(buffer, normalizedMime)) {
       return NextResponse.json(
-        { error: "Uploaded file contents do not match a valid JPEG, PNG, or WebP image." },
+        {
+          error:
+            "Uploaded file contents do not match a valid JPEG, PNG, or WebP image.",
+        },
         { status: 400 }
       );
     }
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-
-    if (cloudName && apiKey && apiSecret) {
-      const timestamp = Math.floor(Date.now() / 1000).toString();
-      const folder = "harvestaiq/crop-progress";
-      const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-      const signature = createHash("sha1")
-        .update(signaturePayload)
-        .digest("hex");
-
-      const uploadForm = new FormData();
-      uploadForm.append(
-        "file",
-        new Blob([buffer], { type: normalizedMime }),
-        `progress-${Date.now()}.${ext}`
-      );
-      uploadForm.append("api_key", apiKey);
-      uploadForm.append("timestamp", timestamp);
-      uploadForm.append("folder", folder);
-      uploadForm.append("signature", signature);
-
-      const cloudinaryResponse = await fetch(
-        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
-        {
-          method: "POST",
-          body: uploadForm,
-        }
-      );
-
-      const cloudinaryJson = (await cloudinaryResponse
-        .json()
-        .catch(() => ({}))) as {
-        secure_url?: string;
-        error?: { message?: string };
-      };
-
-      if (!cloudinaryResponse.ok || !cloudinaryJson.secure_url) {
-        console.error("Cloudinary upload failed:", cloudinaryJson);
+    if (isCloudinaryConfigured()) {
+      try {
+        const { secureUrl, publicId } =
+          await uploadProgressImageToCloudinary(buffer);
         return NextResponse.json(
           {
-            error:
-              cloudinaryJson.error?.message ||
-              "Cloud image upload failed. Please try again.",
+            imageUrl: secureUrl,
+            publicId,
+            storage: "cloudinary",
           },
+          { status: 201 }
+        );
+      } catch (cloudError) {
+        console.error("Cloudinary upload failed:", cloudError);
+        return NextResponse.json(
+          { error: "Cloud image upload failed. Please try again." },
           { status: 502 }
         );
       }
-
-      return NextResponse.json(
-        {
-          imageUrl: cloudinaryJson.secure_url,
-          storage: "cloudinary",
-        },
-        { status: 201 }
-      );
     }
+
+    console.warn(
+      "[HarvestAIQ] Cloudinary credentials (CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET) are not configured. Falling back to local storage in public/uploads/progress."
+    );
 
     const uploadDir = path.join(
       process.cwd(),

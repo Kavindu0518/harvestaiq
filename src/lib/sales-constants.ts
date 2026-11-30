@@ -20,6 +20,7 @@ export interface SerializedSale {
   grossSales: number;
   sellerCommission: number;
   netRevenue: number;
+  buyerId: string | null;
   buyerName: string;
   buyerContact: string | null;
   notes: string | null;

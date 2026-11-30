@@ -43,6 +43,7 @@ async function resolveMutableSale(
       soldQuantity: true,
       pricePerKg: true,
       sellerCommission: true,
+      buyerId: true,
       buyerName: true,
       buyerContact: true,
       notes: true,
@@ -150,13 +151,33 @@ export async function PATCH(
     const nextPricePerKg = data.pricePerKg ?? existingSale.pricePerKg;
     const nextSellerCommission =
       data.sellerCommission ?? existingSale.sellerCommission;
-    const nextBuyerName = data.buyerName ?? existingSale.buyerName;
-    const nextBuyerContact =
+    let nextBuyerId =
+      data.buyerId !== undefined ? data.buyerId : existingSale.buyerId;
+    let nextBuyerName = data.buyerName ?? existingSale.buyerName;
+    let nextBuyerContact =
       data.buyerContact !== undefined
         ? data.buyerContact
         : existingSale.buyerContact;
     const nextNotes =
       data.notes !== undefined ? data.notes : existingSale.notes;
+
+    if (data.buyerId !== undefined && data.buyerId !== null) {
+      const buyer = await prisma.buyer.findUnique({
+        where: { id: data.buyerId },
+        select: { id: true, name: true, phone: true },
+      });
+      if (!buyer) {
+        return NextResponse.json(
+          { error: "Selected buyer could not be found." },
+          { status: 400 }
+        );
+      }
+      nextBuyerId = buyer.id;
+      nextBuyerName = buyer.name;
+      if (!nextBuyerContact && buyer.phone) {
+        nextBuyerContact = buyer.phone;
+      }
+    }
 
     const targetHarvest = await prisma.harvest.findFirst({
       where: {
@@ -211,6 +232,7 @@ export async function PATCH(
         grossSales,
         sellerCommission: nextSellerCommission,
         netRevenue,
+        buyerId: nextBuyerId,
         buyerName: nextBuyerName,
         buyerContact: nextBuyerContact,
         notes: nextNotes,

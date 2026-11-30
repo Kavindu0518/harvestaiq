@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSession, signIn } from "next-auth/react";
 import { Activity, ShieldCheck, Sprout } from "lucide-react";
-import { BrandLogo } from "@/components/brand-logo";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { PasswordInput } from "@/components/password-input";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -105,7 +105,7 @@ function SignInShowcasePanel() {
       />
 
       <div className="relative z-10">
-        <BrandLogo href="/" inverted />
+        <BrandLogo variant="full" href="/" inverted size="md" />
         <div className="mt-10 max-w-lg">
           <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-200">
             Enterprise Agritech Platform
@@ -264,7 +264,10 @@ function SignInForm() {
 
         <main className="mx-auto my-auto w-full max-w-md py-8">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none dark:lg:bg-transparent">
-            <div className="mb-6">
+            <div className="mb-6 flex justify-center">
+              <BrandLogo variant="full" href={null} size="md" />
+            </div>
+            <div className="mb-6 text-center lg:text-left">
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 Portal Access
               </p>

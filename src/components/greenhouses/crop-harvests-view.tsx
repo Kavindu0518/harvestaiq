@@ -25,6 +25,7 @@ import {
   buildMonthBuckets,
   formatShortMonthHeading,
   getColomboCurrentMonth,
+  resolveDefaultSelectedMonth,
 } from "@/lib/crop-routine-constants";
 import {
   computeHarvestSummary,
@@ -161,9 +162,24 @@ export function CropHarvestsView({
   const router = useRouter();
   const isCompleted = cycleStatus === "COMPLETED";
   const currentMonth = useMemo(() => getColomboCurrentMonth(), []);
+  const defaultSelectedMonth = useMemo(
+    () =>
+      resolveDefaultSelectedMonth({
+        isCompleted,
+        currentMonth,
+        dateStrings: [
+          ...harvests.map((h) => h.harvestDate),
+          ...disposals.map((d) => d.disposalDate),
+        ],
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
-  const [exportPeriod, setExportPeriod] = useState<string>(currentMonth);
-  const [selectedMonth, setSelectedMonth] = useState<string>("ALL");
+  const [exportPeriod, setExportPeriod] =
+    useState<string>(defaultSelectedMonth);
+  const [selectedMonth, setSelectedMonth] =
+    useState<string>(defaultSelectedMonth);
   const [gradeFilter, setGradeFilter] = useState<GradeFilter>("ALL");
   const [harvestPage, setHarvestPage] = useState(1);
   const [disposalPage, setDisposalPage] = useState(1);

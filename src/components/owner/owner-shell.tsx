@@ -8,6 +8,7 @@ interface OwnerShellProps {
     name?: string | null;
     email?: string | null;
     userCode: string;
+    role?: string;
   };
   children: ReactNode;
 }

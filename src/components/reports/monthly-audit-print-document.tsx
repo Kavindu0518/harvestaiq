@@ -8,6 +8,10 @@ import {
 } from "@/lib/harvests-constants";
 import { roundCurrency } from "@/lib/sales-constants";
 import {
+  formatAreaMetric,
+  formatDimensionsFeet,
+} from "@/lib/sri-lanka-locations";
+import {
   formatPrintLkrWhole,
   formatPrintNumber,
   formatPrintSignedLkr,
@@ -56,6 +60,18 @@ export function MonthlyAuditPrintDocument({
       ? formatCycleDate(report.activeCropCycles[0].plantingDate)
       : "—";
 
+  const ghDimensionsLabel = formatDimensionsFeet(
+    report.greenhouse.length,
+    report.greenhouse.width
+  );
+  const ghAreaLabel = formatAreaMetric(
+    report.greenhouse.growingArea ?? report.greenhouse.totalArea,
+    report.greenhouse.areaUnit
+  );
+  const ghSpecSuffix = [ghDimensionsLabel, ghAreaLabel]
+    .filter(Boolean)
+    .join(" · ");
+
   const elapsedRoutineDays =
     rc.completedCount + rc.substitutedCount + rc.skippedCount;
 
@@ -101,7 +117,7 @@ export function MonthlyAuditPrintDocument({
           fields={[
             {
               label: "GREENHOUSE FACILITY",
-              value: `${report.greenhouse.code} — ${report.greenhouse.name}`,
+              value: `${report.greenhouse.code} — ${report.greenhouse.name}${ghSpecSuffix ? ` (${ghSpecSuffix})` : ""}`,
             },
             {
               label: "REPORTING PERIOD",

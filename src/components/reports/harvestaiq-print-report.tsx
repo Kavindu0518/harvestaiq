@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { roundCurrency } from "@/lib/sales-constants";
 
 export interface PrintMetadataField {
@@ -39,17 +41,20 @@ export function PrintLetterhead({
   confidentialLabel?: string;
 }) {
   return (
-    <header className="harvestaiq-letterhead flex items-center justify-between gap-4 rounded-t-md px-5 py-3.5 text-white">
-      <div>
-        <div className="text-[19px] font-extrabold tracking-tight leading-none text-white">
-          HarvestAIQ
-        </div>
-        <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.09em] text-emerald-100">
-          {subtitle}
+    <header className="harvestaiq-letterhead flex items-center justify-between gap-4 rounded-t-md px-5 py-3 text-white">
+      <div className="flex min-w-0 items-center gap-3">
+        <BrandLogo variant="full" href={null} inverted size="sm" className="shrink-0" />
+        <div className="min-w-0 border-l border-white/25 pl-3">
+          <div className="text-[11px] font-bold tracking-tight text-white leading-tight">
+            Audit Statement
+          </div>
+          <div className="mt-0.5 text-[8.5px] font-semibold uppercase tracking-[0.08em] text-emerald-100">
+            {subtitle}
+          </div>
         </div>
       </div>
 
-      <div className="text-right">
+      <div className="shrink-0 text-right">
         <div className="inline-block rounded border border-white/25 bg-white/15 px-2.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wide text-white">
           REF: {refCode}
         </div>
@@ -69,10 +74,21 @@ export function PrintContinuationHeader({
   rightContext: string;
 }) {
   return (
-    <div className="mb-2.5 flex items-baseline justify-between border-b-2 border-[#064E3B] pb-1.5">
-      <span className="text-[11px] font-extrabold tracking-tight text-[#0F172A]">
-        {leftTitle}
-      </span>
+    <div className="mb-2.5 flex items-center justify-between border-b-2 border-[#064E3B] pb-1.5">
+      <div className="flex items-center gap-2">
+        <Image
+          src="/images/harvestaiq-icon.png"
+          alt="HarvestAIQ"
+          width={668}
+          height={382}
+          priority
+          unoptimized
+          className="h-4 w-auto object-contain"
+        />
+        <span className="text-[11px] font-extrabold tracking-tight text-[#0F172A]">
+          {leftTitle}
+        </span>
+      </div>
       <span className="text-[8.5px] font-medium text-[#64748B]">
         {rightContext}
       </span>

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { Role } from "@prisma/client";
 import { requireProgressActor } from "@/lib/crop-progress";
+import { removeProgressImageAssetIfUnused } from "@/lib/crop-progress-assets";
 import { prisma } from "@/lib/prisma";
 import { objectIdSchema } from "@/lib/validation";
 
@@ -30,6 +31,9 @@ export async function DELETE(
       select: {
         id: true,
         recordedById: true,
+        images: {
+          select: { imageUrl: true },
+        },
         cropCycle: {
           select: {
             status: true,
@@ -88,6 +92,13 @@ export async function DELETE(
     await prisma.cropProgress.delete({
       where: { id: progress.id },
     });
+
+    const uniqueImageUrls = Array.from(
+      new Set(progress.images.map((img) => img.imageUrl))
+    );
+    await Promise.all(
+      uniqueImageUrls.map((url) => removeProgressImageAssetIfUnused(url))
+    );
 
     return NextResponse.json(
       { message: "Crop progress record deleted.", deletedId: progress.id },

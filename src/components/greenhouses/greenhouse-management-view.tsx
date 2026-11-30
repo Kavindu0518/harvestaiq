@@ -5,9 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  FileSpreadsheet,
+  FolderKanban,
   MapPin,
   Maximize2,
+  Pencil,
   Plus,
+  PowerOff,
   Ruler,
   Search,
   Warehouse,
@@ -22,13 +26,18 @@ import type {
 import {
   computeGreenhouseKpis,
   formatAreaMetric,
+  formatDimensionsFeet,
   formatLocationSummary,
   getGreenhouseTypeLabel,
   GREENHOUSE_STATUS_BADGE_CLASSES,
   GREENHOUSE_TYPE_OPTIONS,
 } from "@/lib/sri-lanka-locations";
+import { dispatchNavContextRefresh } from "@/components/layout/greenhouse-left-sidebar";
 import { PageHeroBanner } from "@/components/ui/page-hero-banner";
-import { GreenhouseActions } from "./greenhouse-actions";
+import {
+  TableActionMenu,
+  type TableActionMenuItem,
+} from "@/components/ui/table-action-menu";
 import { GreenhouseDrawer } from "./greenhouse-drawer";
 
 type StatusFilter = "ALL" | GreenhouseStatus;
@@ -155,6 +164,7 @@ export function GreenhouseManagementView({
         description: `${saved.name} (${saved.greenhouseCode}) saved successfully.`,
       }
     );
+    dispatchNavContextRefresh();
     router.refresh();
   }
 
@@ -191,6 +201,7 @@ export function GreenhouseManagementView({
       toast.success("Greenhouse Status Updated", {
         description: `${greenhouse.name} (${greenhouse.greenhouseCode}) is now ${data.greenhouse.status}.`,
       });
+      dispatchNavContextRefresh();
       router.refresh();
     } catch {
       toast.error("Network Error", {
@@ -200,6 +211,64 @@ export function GreenhouseManagementView({
     } finally {
       setUpdatingId(null);
     }
+  }
+
+  function buildGreenhouseMenuItems(
+    gh: SerializedGreenhouse
+  ): TableActionMenuItem[] {
+    const items: TableActionMenuItem[] = [
+      {
+        key: "cycles",
+        label: "Manage Cycles",
+        icon: FolderKanban,
+        tone: "emerald",
+        onClick: () => router.push(`${basePath}/${gh.id}`),
+      },
+      {
+        key: "audit",
+        label: "Monthly Audit Report",
+        icon: FileSpreadsheet,
+        onClick: () => router.push(`${basePath}/${gh.id}?tab=audit`),
+      },
+      {
+        key: "edit",
+        label: "Edit Greenhouse",
+        icon: Pencil,
+        onClick: () => openEditDrawer(gh),
+      },
+    ];
+
+    if (gh.status !== "ACTIVE") {
+      items.push({
+        key: "status-active",
+        label: "Set Active",
+        icon: CheckCircle2,
+        tone: "emerald",
+        dividerBefore: true,
+        onClick: () => void handleQuickStatusChange(gh, "ACTIVE"),
+      });
+    }
+    if (gh.status !== "MAINTENANCE") {
+      items.push({
+        key: "status-maintenance",
+        label: "Set Maintenance",
+        icon: Wrench,
+        tone: "amber",
+        dividerBefore: gh.status === "ACTIVE",
+        onClick: () => void handleQuickStatusChange(gh, "MAINTENANCE"),
+      });
+    }
+    if (gh.status !== "INACTIVE") {
+      items.push({
+        key: "status-inactive",
+        label: "Set Inactive",
+        icon: PowerOff,
+        dividerBefore: false,
+        onClick: () => void handleQuickStatusChange(gh, "INACTIVE"),
+      });
+    }
+
+    return items;
   }
 
   const kpiCards = [
@@ -470,6 +539,10 @@ export function GreenhouseManagementView({
                     gh.growingArea,
                     gh.areaUnit
                   );
+                  const dimensionsLabel = formatDimensionsFeet(
+                    gh.length,
+                    gh.width
+                  );
                   const typeLabel = getGreenhouseTypeLabel(gh.greenhouseType);
 
                   return (
@@ -547,6 +620,7 @@ export function GreenhouseManagementView({
                             ) : null}
                           </p>
                           <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                            {dimensionsLabel ? `${dimensionsLabel} · ` : ""}
                             {gh.sectionCount !== null
                               ? `${gh.sectionCount} ${gh.sectionCount === 1 ? "section" : "sections"}`
                               : "Sections not set"}
@@ -566,13 +640,10 @@ export function GreenhouseManagementView({
                       </td>
 
                       <td className="whitespace-nowrap px-3 py-3 text-right align-middle">
-                        <GreenhouseActions
-                          greenhouse={gh}
-                          detailsHref={`${basePath}/${gh.id}`}
-                          updatingId={updatingId}
-                          compact
-                          onEdit={openEditDrawer}
-                          onChangeStatus={handleQuickStatusChange}
+                        <TableActionMenu
+                          label={`Manage actions for ${gh.name}`}
+                          disabled={updatingId === gh.id}
+                          items={buildGreenhouseMenuItems(gh)}
                         />
                       </td>
                     </tr>
@@ -593,6 +664,10 @@ export function GreenhouseManagementView({
               const growingAreaLabel = formatAreaMetric(
                 gh.growingArea,
                 gh.areaUnit
+              );
+              const dimensionsLabel = formatDimensionsFeet(
+                gh.length,
+                gh.width
               );
               const typeLabel = getGreenhouseTypeLabel(gh.greenhouseType);
 
@@ -627,12 +702,10 @@ export function GreenhouseManagementView({
                       </Link>
                     </div>
 
-                    <GreenhouseActions
-                      greenhouse={gh}
-                      detailsHref={`${basePath}/${gh.id}`}
-                      updatingId={updatingId}
-                      onEdit={openEditDrawer}
-                      onChangeStatus={handleQuickStatusChange}
+                    <TableActionMenu
+                      label={`Manage actions for ${gh.name}`}
+                      disabled={updatingId === gh.id}
+                      items={buildGreenhouseMenuItems(gh)}
                     />
                   </div>
 
@@ -652,6 +725,7 @@ export function GreenhouseManagementView({
                         aria-hidden="true"
                       />
                       <span className="min-w-0 break-words">
+                        {dimensionsLabel ? `${dimensionsLabel} · ` : ""}
                         Total: {totalAreaLabel ?? "—"} · Growing:{" "}
                         {growingAreaLabel ?? "—"} ·{" "}
                         {gh.sectionCount !== null

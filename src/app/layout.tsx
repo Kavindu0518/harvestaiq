@@ -16,9 +16,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HarvestAIQ — Smart Greenhouse & Agricultural Intelligence",
+  title: "HarvestAIQ — Smart Farming. Greater Harvest.",
   description:
-    "Precision greenhouse operations, agronomy intelligence, and direct buyer procurement for HarvestAIQ.",
+    "Precision greenhouse operations, agronomy intelligence, and audit-ready financial reporting for HarvestAIQ.",
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({

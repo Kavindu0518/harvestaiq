@@ -1,29 +1,10 @@
-import { unlink } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { Role } from "@prisma/client";
 import { requireProgressActor } from "@/lib/crop-progress";
+import { removeProgressImageAssetIfUnused } from "@/lib/crop-progress-assets";
 import { prisma } from "@/lib/prisma";
 import { objectIdSchema } from "@/lib/validation";
-
-async function removeLocalUploadIfUnused(imageUrl: string) {
-  if (!imageUrl.startsWith("/uploads/progress/")) return;
-  const remaining = await prisma.cropProgressImage.count({
-    where: { imageUrl },
-  });
-  if (remaining > 0) return;
-
-  const filename = path.basename(imageUrl);
-  const fullPath = path.join(
-    process.cwd(),
-    "public",
-    "uploads",
-    "progress",
-    filename
-  );
-  await unlink(fullPath).catch(() => undefined);
-}
 
 export async function DELETE(
   _request: Request,
@@ -114,7 +95,7 @@ export async function DELETE(
       where: { id: image.id },
     });
 
-    await removeLocalUploadIfUnused(image.imageUrl);
+    await removeProgressImageAssetIfUnused(image.imageUrl);
 
     return NextResponse.json(
       { message: "Progress image deleted.", deletedImageId: image.id },
