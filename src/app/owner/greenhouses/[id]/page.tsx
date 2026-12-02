@@ -48,6 +48,9 @@ async function OwnerGreenhouseDetailContent({
         initialCycles={detail.cycles}
         initialGeneralExpenses={detail.generalExpenses}
         initialAuditReport={detail.initialAuditReport}
+        initialProfitPayouts={detail.profitPayouts}
+        payoutManagers={detail.payoutManagers}
+        currentUserRole={user.role}
         initialTab={initialTab}
         basePath="/owner/greenhouses"
       />

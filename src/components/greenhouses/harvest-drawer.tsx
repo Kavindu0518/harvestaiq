@@ -21,6 +21,11 @@ import {
 import { toast } from "sonner";
 import { getColomboTodayString } from "@/lib/crop-routine-constants";
 import {
+  getEarliestDateKey,
+  toCalendarDateKey,
+  validateHarvestDateOrder,
+} from "@/lib/date-integrity";
+import {
   formatHarvestKg,
   HARVEST_QUALITY_OPTIONS,
   roundHarvestKg,
@@ -31,6 +36,13 @@ import {
 export interface LinkedSalePreview {
   saleCode: string;
   soldQuantity: number;
+  saleDate?: string;
+}
+
+export interface LinkedDisposalPreview {
+  disposalCode: string;
+  quantity: number;
+  disposalDate?: string;
 }
 
 export interface PendingHarvestEdit {
@@ -47,9 +59,11 @@ interface HarvestDrawerProps {
   cycleId: string;
   cycleCode: string;
   cropName: string;
+  plantingDateIso?: string;
   editingHarvest: SerializedHarvest | null;
   pendingDraft?: PendingHarvestEdit | null;
   linkedSales?: readonly LinkedSalePreview[];
+  linkedDisposals?: readonly LinkedDisposalPreview[];
   onStartAdjustSales?: (draft: PendingHarvestEdit) => void;
   onClose: () => void;
   onSaved: (harvest: SerializedHarvest, mode: "create" | "edit") => void;
@@ -62,15 +76,33 @@ function HarvestDrawerInner({
   cycleId,
   cycleCode,
   cropName,
+  plantingDateIso,
   editingHarvest,
   pendingDraft,
   linkedSales = [],
+  linkedDisposals = [],
   onStartAdjustSales,
   onClose,
   onSaved,
 }: Omit<HarvestDrawerProps, "open">) {
   const isEditing = Boolean(editingHarvest);
   const todayStr = useMemo(() => getColomboTodayString(), []);
+  const plantingDateKey = useMemo(
+    () => (plantingDateIso ? toCalendarDateKey(plantingDateIso) : undefined),
+    [plantingDateIso]
+  );
+  const earliestLinkedEventDate = useMemo(
+    () =>
+      getEarliestDateKey([
+        ...linkedSales.map((s) => s.saleDate),
+        ...linkedDisposals.map((d) => d.disposalDate),
+      ]),
+    [linkedSales, linkedDisposals]
+  );
+  const maxHarvestDate =
+    earliestLinkedEventDate && earliestLinkedEventDate < todayStr
+      ? earliestLinkedEventDate
+      : todayStr;
   const matchingDraft =
     pendingDraft &&
     editingHarvest &&
@@ -78,13 +110,13 @@ function HarvestDrawerInner({
       ? pendingDraft
       : null;
 
-  const [harvestDate, setHarvestDate] = useState(() =>
-    matchingDraft
-      ? matchingDraft.harvestDate
-      : editingHarvest
-        ? editingHarvest.harvestDate.slice(0, 10)
-        : todayStr
-  );
+  const [harvestDate, setHarvestDate] = useState(() => {
+    if (matchingDraft) return matchingDraft.harvestDate;
+    if (editingHarvest) return editingHarvest.harvestDate.slice(0, 10);
+    return plantingDateKey && todayStr < plantingDateKey
+      ? plantingDateKey
+      : todayStr;
+  });
   const [harvestQuantity, setHarvestQuantity] = useState(() =>
     matchingDraft
       ? String(matchingDraft.desiredQuantity)
@@ -200,6 +232,18 @@ function HarvestDrawerInner({
     }
     if (harvestDate > todayStr) {
       setErrorMessage("Harvest date cannot be in the future.");
+      return;
+    }
+    const chronologicalError = validateHarvestDateOrder({
+      harvestDate,
+      plantingDate: plantingDateIso,
+      linkedEventDates: [
+        ...linkedSales.map((s) => s.saleDate),
+        ...linkedDisposals.map((d) => d.disposalDate),
+      ],
+    });
+    if (chronologicalError) {
+      setErrorMessage(chronologicalError);
       return;
     }
 
@@ -433,12 +477,46 @@ function HarvestDrawerInner({
                 id="harvest-date-input"
                 type="date"
                 required
-                max={todayStr}
+                min={plantingDateKey}
+                max={maxHarvestDate}
                 disabled={submitting}
                 value={harvestDate}
-                onChange={(e) => setHarvestDate(e.target.value)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  if (nextVal && plantingDateKey && nextVal < plantingDateKey) {
+                    setHarvestDate(plantingDateKey);
+                    setErrorMessage(
+                      `Harvest date (${nextVal}) cannot be earlier than the crop cycle planting date (${plantingDateKey}).`
+                    );
+                    return;
+                  }
+                  if (
+                    nextVal &&
+                    earliestLinkedEventDate &&
+                    nextVal > earliestLinkedEventDate
+                  ) {
+                    setHarvestDate(earliestLinkedEventDate);
+                    setErrorMessage(
+                      `Harvest date cannot be moved after an existing sale or disposal date (${earliestLinkedEventDate}).`
+                    );
+                    return;
+                  }
+                  setHarvestDate(nextVal);
+                  setErrorMessage(null);
+                }}
                 className={INPUT_CLASS}
               />
+              {plantingDateKey || earliestLinkedEventDate ? (
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  {plantingDateKey
+                    ? `Earliest allowed: ${plantingDateKey} (Cycle planting date)`
+                    : ""}
+                  {plantingDateKey && earliestLinkedEventDate ? " · " : ""}
+                  {earliestLinkedEventDate
+                    ? `Latest allowed: ${earliestLinkedEventDate} (Earliest sale/disposal)`
+                    : ""}
+                </p>
+              ) : null}
             </div>
 
             {/* Harvest Quantity (kg) */}
@@ -642,9 +720,11 @@ export function HarvestDrawer(props: HarvestDrawerProps) {
       cycleId={props.cycleId}
       cycleCode={props.cycleCode}
       cropName={props.cropName}
+      plantingDateIso={props.plantingDateIso}
       editingHarvest={props.editingHarvest}
       pendingDraft={props.pendingDraft}
       linkedSales={props.linkedSales}
+      linkedDisposals={props.linkedDisposals}
       onStartAdjustSales={props.onStartAdjustSales}
       onClose={props.onClose}
       onSaved={props.onSaved}

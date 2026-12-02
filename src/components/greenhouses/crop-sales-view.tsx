@@ -860,6 +860,7 @@ export function CropSalesView({
         cycleId={cycleId}
         cycleCode={cycleCode}
         cropName={cropName}
+        plantingDateIso={plantingDateIso}
         harvestStocks={harvestStocks}
         editingSale={editingSale}
         onClose={() => {

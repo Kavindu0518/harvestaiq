@@ -30,6 +30,10 @@ import {
 import { formatCycleDate } from "@/lib/crop-cycles-constants";
 import { getColomboTodayString } from "@/lib/crop-routine-constants";
 import {
+  toCalendarDateKey,
+  validateSaleDateOrder,
+} from "@/lib/date-integrity";
+import {
   formatHarvestKg,
   getHarvestQualityMeta,
   roundHarvestKg,
@@ -46,6 +50,7 @@ interface SaleDrawerProps {
   cycleId: string;
   cycleCode: string;
   cropName: string;
+  plantingDateIso?: string;
   harvestStocks: readonly HarvestStockItem[];
   editingSale: SerializedSale | null;
   onClose: () => void;
@@ -81,6 +86,7 @@ function SaleDrawerInner({
   cycleId,
   cycleCode,
   cropName,
+  plantingDateIso,
   harvestStocks,
   editingSale,
   onClose,
@@ -88,6 +94,10 @@ function SaleDrawerInner({
 }: Omit<SaleDrawerProps, "open">) {
   const isEditing = Boolean(editingSale);
   const todayStr = useMemo(() => getColomboTodayString(), []);
+  const plantingDateKey = useMemo(
+    () => (plantingDateIso ? toCalendarDateKey(plantingDateIso) : null),
+    [plantingDateIso]
+  );
 
   const availableBatches = useMemo<SelectableBatch[]>(() => {
     return harvestStocks
@@ -108,12 +118,25 @@ function SaleDrawerInner({
       .filter((batch) => batch.maxAllowedQuantity > 0.001);
   }, [harvestStocks, editingSale]);
 
-  const [harvestId, setHarvestId] = useState(
-    () => editingSale?.harvestId ?? availableBatches[0]?.harvestId ?? ""
-  );
-  const [saleDate, setSaleDate] = useState(() =>
-    editingSale ? editingSale.saleDate.slice(0, 10) : todayStr
-  );
+  const initialHarvestId =
+    editingSale?.harvestId ?? availableBatches[0]?.harvestId ?? "";
+  const [harvestId, setHarvestId] = useState(initialHarvestId);
+  const [saleDate, setSaleDate] = useState(() => {
+    if (editingSale) return editingSale.saleDate.slice(0, 10);
+    const firstBatch = availableBatches.find(
+      (b) => b.harvestId === initialHarvestId
+    );
+    const batchDate = firstBatch
+      ? toCalendarDateKey(firstBatch.harvestDate)
+      : null;
+    const minInit =
+      batchDate && plantingDateKey
+        ? batchDate >= plantingDateKey
+          ? batchDate
+          : plantingDateKey
+        : batchDate ?? plantingDateKey;
+    return minInit && todayStr < minInit ? minInit : todayStr;
+  });
   const [soldQuantity, setSoldQuantity] = useState(() =>
     editingSale ? String(editingSale.soldQuantity) : ""
   );
@@ -430,6 +453,15 @@ function SaleDrawerInner({
       setErrorMessage("Sale date cannot be in the future.");
       return;
     }
+    const chronologicalError = validateSaleDateOrder({
+      saleDate,
+      harvestDate: selectedBatch.harvestDate,
+      plantingDate: plantingDateIso,
+    });
+    if (chronologicalError) {
+      setErrorMessage(chronologicalError);
+      return;
+    }
 
     const parsedQty = Number(soldQuantity);
     if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
@@ -609,8 +641,24 @@ function SaleDrawerInner({
                 disabled={submitting || availableBatches.length === 0}
                 value={harvestId}
                 onChange={(e) => {
-                  setHarvestId(e.target.value);
+                  const nextId = e.target.value;
+                  setHarvestId(nextId);
                   setErrorMessage(null);
+                  const nextBatch = availableBatches.find(
+                    (b) => b.harvestId === nextId
+                  );
+                  if (nextBatch) {
+                    const nextHarvestKey = toCalendarDateKey(
+                      nextBatch.harvestDate
+                    );
+                    const nextMin =
+                      plantingDateKey && plantingDateKey > nextHarvestKey
+                        ? plantingDateKey
+                        : nextHarvestKey;
+                    if (nextMin && (!saleDate || saleDate < nextMin)) {
+                      setSaleDate(nextMin);
+                    }
+                  }
                 }}
                 className={INPUT_CLASS}
               >
@@ -652,12 +700,50 @@ function SaleDrawerInner({
                   id="sale-date-input"
                   type="date"
                   required
+                  min={(() => {
+                    const bKey = selectedBatch
+                      ? toCalendarDateKey(selectedBatch.harvestDate)
+                      : null;
+                    if (bKey && plantingDateKey) {
+                      return bKey >= plantingDateKey ? bKey : plantingDateKey;
+                    }
+                    return bKey ?? plantingDateKey ?? undefined;
+                  })()}
                   max={todayStr}
                   disabled={submitting || availableBatches.length === 0}
                   value={saleDate}
-                  onChange={(e) => setSaleDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    const bKey = selectedBatch
+                      ? toCalendarDateKey(selectedBatch.harvestDate)
+                      : null;
+                    const minAllowed =
+                      bKey && plantingDateKey
+                        ? bKey >= plantingDateKey
+                          ? bKey
+                          : plantingDateKey
+                        : bKey ?? plantingDateKey;
+                    if (nextVal && minAllowed && nextVal < minAllowed) {
+                      setSaleDate(minAllowed);
+                      setErrorMessage(
+                        `Sale date (${nextVal}) cannot be earlier than the selected harvest batch date (${minAllowed}).`
+                      );
+                      return;
+                    }
+                    setSaleDate(nextVal);
+                    setErrorMessage(null);
+                  }}
                   className={INPUT_CLASS}
                 />
+                {selectedBatch ? (
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Earliest allowed sale date:{" "}
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {toCalendarDateKey(selectedBatch.harvestDate)}
+                    </span>{" "}
+                    (Harvest batch date)
+                  </p>
+                ) : null}
               </div>
 
               <div>
@@ -1144,6 +1230,7 @@ export function SaleDrawer(props: SaleDrawerProps) {
       cycleId={props.cycleId}
       cycleCode={props.cycleCode}
       cropName={props.cropName}
+      plantingDateIso={props.plantingDateIso}
       harvestStocks={props.harvestStocks}
       editingSale={props.editingSale}
       onClose={props.onClose}

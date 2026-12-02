@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import type { ProfitDistributionSummary } from "@/lib/profit-payouts-constants";
 import { roundCurrency } from "@/lib/sales-constants";
 
 export interface PrintMetadataField {
@@ -228,4 +229,90 @@ export function HarvestAIQPrintReport({
   children: ReactNode;
 }) {
   return <div className="hidden print:block text-[#0F172A]">{children}</div>;
+}
+
+export function PrintProfitDistributionBlock({
+  summary,
+  payoutCount,
+  title = "Manager Profit Distribution",
+  periodLabel,
+}: {
+  summary: ProfitDistributionSummary;
+  payoutCount: number;
+  title?: string;
+  periodLabel?: string;
+}) {
+  return (
+    <div className="mt-2 rounded border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 print-avoid-break">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center justify-center rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 font-mono text-[7.5px] font-bold uppercase text-[#047857]">
+            PAYOUTS
+          </span>
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.04em] text-[#0F172A]">
+            {title}
+          </span>
+          {periodLabel ? (
+            <span className="text-[8px] font-medium text-[#64748B]">
+              ({periodLabel})
+            </span>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-[8px] tabular-nums text-[#334155]">
+          <span>
+            Net Profit:{" "}
+            <strong className="font-bold text-[#0F172A]">
+              {formatPrintLkrWhole(summary.netProfit)}
+            </strong>
+          </span>
+          <span>
+            Distributed:{" "}
+            <strong className="font-bold text-[#047857]">
+              {formatPrintLkrWhole(summary.totalDistributed)}
+            </strong>{" "}
+            ({payoutCount})
+          </span>
+          <span>
+            Remaining:{" "}
+            <strong
+              className={`font-bold ${
+                summary.remainingProfit < 0
+                  ? "text-[#BE123C]"
+                  : "text-[#0F172A]"
+              }`}
+            >
+              {formatPrintLkrWhole(summary.remainingProfit)}
+            </strong>
+          </span>
+        </div>
+      </div>
+
+      {summary.managerShares.length === 0 ? (
+        <p className="mt-1.5 text-[8px] text-[#64748B]">
+          No manager profit payouts recorded for this scope. Remaining
+          undistributed balance: {formatPrintLkrWhole(summary.remainingProfit)}.
+        </p>
+      ) : (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {summary.managerShares.map((share) => (
+            <span
+              key={share.managerId}
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[8px] text-[#0F172A]"
+            >
+              <span className="font-bold">{share.managerName}</span>
+              <span className="font-mono text-[7.5px] text-[#64748B]">
+                ({share.managerUserCode})
+              </span>
+              <span className="font-bold tabular-nums text-[#047857]">
+                {formatPrintLkrWhole(share.totalAmount)}
+              </span>
+              <span className="rounded bg-[#ECFDF5] px-1 py-0.2 font-mono text-[7.5px] font-bold text-[#047857]">
+                {share.sharePct.toFixed(1)}%
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

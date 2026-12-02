@@ -17,6 +17,7 @@ import {
   serializeSale,
 } from "@/lib/sales";
 import { roundCurrency } from "@/lib/sales-constants";
+import { validateSaleDateOrder } from "@/lib/date-integrity";
 import { objectIdSchema } from "@/lib/validation";
 
 async function resolveAuthorizedCycle(
@@ -39,6 +40,7 @@ async function resolveAuthorizedCycle(
       id: true,
       cycleCode: true,
       cropName: true,
+      plantingDate: true,
       status: true,
       greenhouse: {
         select: {
@@ -183,6 +185,15 @@ export async function POST(
         },
         { status: 400 }
       );
+    }
+
+    const dateError = validateSaleDateOrder({
+      saleDate: data.saleDate,
+      harvestDate: harvest.harvestDate,
+      plantingDate: cycle.plantingDate,
+    });
+    if (dateError) {
+      return NextResponse.json({ error: dateError }, { status: 400 });
     }
 
     const { soldQuantity: alreadySoldKg, disposedQuantity: alreadyDisposedKg } =

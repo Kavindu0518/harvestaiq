@@ -284,10 +284,28 @@ function DailyActivityDrawerInner({
                 min={minActivityDate}
                 max={todayStr}
                 value={activityDate}
-                onChange={(e) => setActivityDate(e.target.value)}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  if (nextVal && nextVal < minActivityDate) {
+                    setActivityDate(minActivityDate);
+                    setErrorMessage(
+                      `Activity date cannot be earlier than planting date (${minActivityDate}).`
+                    );
+                    return;
+                  }
+                  setActivityDate(nextVal);
+                  setErrorMessage(null);
+                }}
                 disabled={submitting}
                 className={INPUT_CLASS}
               />
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                Earliest allowed date:{" "}
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  {minActivityDate}
+                </span>{" "}
+                (Cycle planting date)
+              </p>
             </div>
 
             {/* 2. Activity Type Quick-Tap Visual Pills */}

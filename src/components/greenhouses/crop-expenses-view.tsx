@@ -49,6 +49,8 @@ interface CropExpensesViewProps {
   preparedByText: string;
   expenses: readonly SerializedExpense[];
   sales: readonly SerializedSale[];
+  controlledMonth?: string;
+  onControlledMonthChange?: (month: string) => void;
   onExpenseCreated: (expense: SerializedExpense) => void;
   onExpenseUpdated: (expense: SerializedExpense) => void;
   onExpenseDeleted: (expense: SerializedExpense) => void;
@@ -65,6 +67,8 @@ export function CropExpensesView({
   preparedByText,
   expenses,
   sales,
+  controlledMonth,
+  onControlledMonthChange,
   onExpenseCreated,
   onExpenseUpdated,
   onExpenseDeleted,
@@ -87,10 +91,12 @@ export function CropExpensesView({
     []
   );
 
-  const [selectedMonth, setSelectedMonth] =
+  const [uncontrolledMonth, setUncontrolledMonth] =
     useState<string>(defaultSelectedMonth);
+  const selectedMonth = controlledMonth ?? uncontrolledMonth;
+  const setSelectedMonth = onControlledMonthChange ?? setUncontrolledMonth;
   const [exportPeriod, setExportPeriod] =
-    useState<string>(defaultSelectedMonth);
+    useState<string>(controlledMonth ?? defaultSelectedMonth);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingExpense, setEditingExpense] =
     useState<SerializedExpense | null>(null);

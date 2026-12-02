@@ -15,6 +15,7 @@ import {
   updateSaleSchema,
 } from "@/lib/sales";
 import { roundCurrency } from "@/lib/sales-constants";
+import { validateSaleDateOrder } from "@/lib/date-integrity";
 import { objectIdSchema } from "@/lib/validation";
 
 async function resolveMutableSale(
@@ -51,6 +52,7 @@ async function resolveMutableSale(
         select: {
           id: true,
           cycleCode: true,
+          plantingDate: true,
           status: true,
           greenhouse: {
             select: {
@@ -187,6 +189,7 @@ export async function PATCH(
       select: {
         id: true,
         harvestCode: true,
+        harvestDate: true,
         harvestQuantity: true,
       },
     });
@@ -199,6 +202,15 @@ export async function PATCH(
         },
         { status: 400 }
       );
+    }
+
+    const dateError = validateSaleDateOrder({
+      saleDate: nextSaleDate,
+      harvestDate: targetHarvest.harvestDate,
+      plantingDate: existingSale.cropCycle.plantingDate,
+    });
+    if (dateError) {
+      return NextResponse.json({ error: dateError }, { status: 400 });
     }
 
     const { soldQuantity: otherSalesTotal, disposedQuantity } =

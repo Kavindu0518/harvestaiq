@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  BadgePercent,
   Calendar,
   Camera,
   CalendarClock,
@@ -51,13 +52,26 @@ import {
   type SerializedHarvestDisposal,
 } from "@/lib/harvests-constants";
 import {
+  sortProfitPayoutsDescending,
+  type ProfitPayoutManagerOption,
+  type SerializedProfitPayout,
+} from "@/lib/profit-payouts-constants";
+import {
+  computeSalesSummary,
   formatLkr,
   roundCurrency,
   type HarvestStockItem,
   type SerializedSale,
 } from "@/lib/sales-constants";
 import { formatHarvestKg } from "@/lib/harvests-constants";
-import { getColomboTodayString } from "@/lib/crop-routine-constants";
+import {
+  buildCycleMonthOptions,
+  formatMonthHeading,
+  getColomboCurrentMonth,
+  getColomboTodayString,
+  resolveDefaultSelectedMonth,
+} from "@/lib/crop-routine-constants";
+import { computeExpenseSummary } from "@/lib/expenses-constants";
 import { triggerPrintAfterRender } from "@/components/reports/export-pdf-popover";
 import { dispatchNavContextRefresh } from "@/components/layout/greenhouse-left-sidebar";
 import { FinalCycleReportPrintDocument } from "@/components/reports/final-cycle-print-document";
@@ -69,6 +83,7 @@ import { CropHarvestsView } from "./crop-harvests-view";
 import { CropProgressGallery } from "./crop-progress-gallery";
 import { CropRoutineCalendar } from "./crop-routine-calendar";
 import { CropSalesView } from "./crop-sales-view";
+import { ProfitPayoutsSection } from "./profit-payouts-section";
 import type { PendingHarvestEdit } from "./harvest-drawer";
 
 type WorkspaceTabKey =
@@ -78,7 +93,8 @@ type WorkspaceTabKey =
   | "activities"
   | "harvests"
   | "sales"
-  | "expenses";
+  | "expenses"
+  | "profit-sharing";
 
 const WORKSPACE_TABS: readonly {
   key: WorkspaceTabKey;
@@ -88,7 +104,7 @@ const WORKSPACE_TABS: readonly {
 }[] = [
   {
     key: "overview",
-    label: "Overview & Facilities",
+    label: "Overview",
     description:
       "Crop details, growing system configuration, and active greenhouse equipment.",
     icon: Sprout,
@@ -135,6 +151,13 @@ const WORKSPACE_TABS: readonly {
       "Log seed/nursery costs, nutrients, labor, and utility allocations for margin tracking.",
     icon: Receipt,
   },
+  {
+    key: "profit-sharing",
+    label: "Profit Sharing",
+    description:
+      "Record equal or custom profit split payouts between assigned managers.",
+    icon: BadgePercent,
+  },
 ];
 
 const FACILITY_CATEGORY_MAP: Record<string, string> = Object.fromEntries(
@@ -152,6 +175,8 @@ interface CropCycleDetailViewProps {
   initialSales: SerializedSale[];
   initialExpenses: SerializedExpense[];
   initialActivities?: SerializedDailyActivity[];
+  initialProfitPayouts?: SerializedProfitPayout[];
+  payoutManagers?: ProfitPayoutManagerOption[];
   initialCompletionSnapshot: CycleCompletionSnapshot;
   initialTab?: WorkspaceTabKey;
   currentUser: {
@@ -265,13 +290,29 @@ function normalizeCycleTab(raw: string | null): WorkspaceTabKey | null {
   if (val === "harvests") return "harvests";
   if (val === "sales") return "sales";
   if (val === "expenses") return "expenses";
+  if (
+    val === "profit-sharing" ||
+    val === "profit_sharing" ||
+    val === "profits" ||
+    val === "payouts"
+  ) {
+    return "profit-sharing";
+  }
   if (val === "overview") return "overview";
   return null;
 }
 
 function toCanonicalCycleTabParam(
   tab: WorkspaceTabKey
-): "overview" | "progress" | "routine" | "activities" | "harvests" | "sales" | "expenses" {
+):
+  | "overview"
+  | "progress"
+  | "routine"
+  | "activities"
+  | "harvests"
+  | "sales"
+  | "expenses"
+  | "profit-sharing" {
   if (tab === "gallery") return "progress";
   if (tab === "schedule") return "routine";
   return tab;
@@ -288,6 +329,8 @@ export function CropCycleDetailView({
   initialSales,
   initialExpenses,
   initialActivities = [],
+  initialProfitPayouts = [],
+  payoutManagers = [],
   initialCompletionSnapshot,
   initialTab = "overview",
   currentUser,
@@ -335,6 +378,9 @@ export function CropCycleDetailView({
   const [sales, setSales] = useState<SerializedSale[]>(initialSales);
   const [expenses, setExpenses] = useState<SerializedExpense[]>(() =>
     sortExpensesDescending(initialExpenses)
+  );
+  const [profitPayouts, setProfitPayouts] = useState<SerializedProfitPayout[]>(
+    () => sortProfitPayoutsDescending(initialProfitPayouts)
   );
   const [pendingHarvestEdit, setPendingHarvestEdit] =
     useState<PendingHarvestEdit | null>(null);
@@ -544,6 +590,21 @@ export function CropCycleDetailView({
     );
   }
 
+  function handleProfitPayoutCreated(created: SerializedProfitPayout) {
+    setProfitPayouts((prev) =>
+      sortProfitPayoutsDescending([
+        created,
+        ...prev.filter((item) => item.id !== created.id),
+      ])
+    );
+    router.refresh();
+  }
+
+  function handleProfitPayoutDeleted(deleted: SerializedProfitPayout) {
+    setProfitPayouts((prev) => prev.filter((item) => item.id !== deleted.id));
+    router.refresh();
+  }
+
   const growingSystemLabel = getGrowingSystemLabel(
     cycle.growingSystem,
     cycle.otherGrowingSystem
@@ -562,6 +623,86 @@ export function CropCycleDetailView({
     (currentUser.role === "OWNER_ADMIN" || currentUser.role === "FARM_MANAGER");
 
   const todayStr = useMemo(() => getColomboTodayString(), []);
+  const currentMonth = useMemo(() => getColomboCurrentMonth(), []);
+  const availableFinancialMonths = useMemo(
+    () =>
+      buildCycleMonthOptions(cycle.plantingDate, [
+        ...expenses.map((e) => e.expenseDate),
+        ...sales.map((s) => s.saleDate),
+        ...profitPayouts.map((p) => p.payoutDate),
+      ]),
+    [cycle.plantingDate, expenses, sales, profitPayouts]
+  );
+
+  const initialFinancialMonth = useMemo(
+    () =>
+      resolveDefaultSelectedMonth({
+        isCompleted: cycle.status === "COMPLETED",
+        currentMonth,
+        dateStrings: [
+          ...expenses.map((e) => e.expenseDate),
+          ...sales.map((s) => s.saleDate),
+          ...profitPayouts.map((p) => p.payoutDate),
+        ],
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const [selectedFinancialMonth, setSelectedFinancialMonth] = useState<string>(
+    initialFinancialMonth
+  );
+  const [lastPickedMonth, setLastPickedMonth] = useState<string>(() =>
+    initialFinancialMonth !== "ALL"
+      ? initialFinancialMonth
+      : (availableFinancialMonths[0] ?? currentMonth)
+  );
+
+  function handleFinancialMonthChange(nextMonth: string) {
+    setSelectedFinancialMonth(nextMonth);
+    if (nextMonth !== "ALL") {
+      setLastPickedMonth(nextMonth);
+    }
+  }
+
+  const activeSpecificMonth =
+    selectedFinancialMonth !== "ALL"
+      ? selectedFinancialMonth
+      : (lastPickedMonth || availableFinancialMonths[0] || currentMonth);
+
+  const scopedProfitMetrics = useMemo(() => {
+    const isAllTime = selectedFinancialMonth === "ALL";
+    const scopedSales = isAllTime
+      ? sales
+      : sales.filter((s) => s.saleDate.slice(0, 7) === selectedFinancialMonth);
+    const scopedExpenses = isAllTime
+      ? expenses
+      : expenses.filter(
+          (e) => e.expenseDate.slice(0, 7) === selectedFinancialMonth
+        );
+    const scopedPayouts = isAllTime
+      ? profitPayouts
+      : profitPayouts.filter(
+          (p) => p.payoutDate.slice(0, 7) === selectedFinancialMonth
+        );
+
+    const netRevenue = computeSalesSummary(scopedSales).totalNetRevenue;
+    const totalExpenses = computeExpenseSummary(
+      scopedExpenses,
+      todayStr
+    ).totalAmount;
+    const netProfit = roundCurrency(netRevenue - totalExpenses);
+
+    return {
+      isAllTime,
+      netProfit,
+      payouts: scopedPayouts,
+      monthLabel: isAllTime
+        ? "Full Cycle (All Time)"
+        : formatMonthHeading(selectedFinancialMonth),
+    };
+  }, [selectedFinancialMonth, sales, expenses, profitPayouts, todayStr]);
+
   const liveSnapshot = useMemo<CycleCompletionSnapshot>(() => {
     if (finalSnapshotOverride) {
       return finalSnapshotOverride;
@@ -830,7 +971,7 @@ export function CropCycleDetailView({
       <div
         role="tablist"
         aria-label="Crop cycle workspace sections"
-        className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/70 bg-white/85 p-2 shadow-[0_8px_24px_-4px_rgba(6,78,59,0.08)] backdrop-blur-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-none sm:flex-wrap"
+        className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/70 bg-white/85 p-1.5 shadow-[0_8px_24px_-4px_rgba(6,78,59,0.08)] backdrop-blur-xl [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-none"
       >
         {WORKSPACE_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -842,20 +983,21 @@ export function CropCycleDetailView({
               role="tab"
               aria-selected={selected}
               onClick={() => handleSelectTab(tab.key)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 xl:px-3 ${
                 selected
                   ? "bg-emerald-600 text-white shadow-xs"
                   : "text-slate-600 hover:bg-emerald-50/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
               {tab.key === "gallery" ||
               tab.key === "schedule" ||
               tab.key === "activities" ||
               tab.key === "harvests" ||
               tab.key === "sales" ||
-              tab.key === "expenses" ? (
+              tab.key === "expenses" ||
+              tab.key === "profit-sharing" ? (
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     selected
@@ -873,7 +1015,9 @@ export function CropCycleDetailView({
                           ? harvests.length
                           : tab.key === "sales"
                             ? sales.length
-                            : expenses.length}
+                            : tab.key === "expenses"
+                              ? expenses.length
+                              : profitPayouts.length}
                 </span>
               ) : null}
             </button>
@@ -1221,9 +1365,112 @@ export function CropCycleDetailView({
             preparedByText={preparedByText}
             expenses={expenses}
             sales={sales}
+            controlledMonth={selectedFinancialMonth}
+            onControlledMonthChange={handleFinancialMonthChange}
             onExpenseCreated={handleExpenseCreated}
             onExpenseUpdated={handleExpenseUpdated}
             onExpenseDeleted={handleExpenseDeleted}
+          />
+        </div>
+      ) : activeTab === "profit-sharing" ? (
+        <div role="tabpanel" className="space-y-4">
+          <section
+            aria-label="Profit sharing scope selector"
+            className="rounded-2xl border border-white/70 bg-white/85 p-3.5 shadow-[0_8px_24px_-4px_rgba(6,78,59,0.08)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/85 dark:shadow-none"
+          >
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Profit scope mode"
+                  className="inline-flex rounded-xl border border-emerald-950/[0.08] bg-[#F8FAF9] p-1 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleFinancialMonthChange(activeSpecificMonth)
+                    }
+                    className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      !scopedProfitMetrics.isAllTime
+                        ? "bg-emerald-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    }`}
+                  >
+                    Selected Month ({formatMonthHeading(activeSpecificMonth)})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleFinancialMonthChange("ALL")}
+                    className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      scopedProfitMetrics.isAllTime
+                        ? "bg-emerald-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    }`}
+                  >
+                    Full Cycle Cumulative (All Time)
+                  </button>
+                </div>
+
+                {!scopedProfitMetrics.isAllTime ? (
+                  <label className="inline-flex items-center gap-1.5">
+                    <span className="sr-only">Choose month</span>
+                    <select
+                      aria-label="Select month for profit sharing"
+                      value={activeSpecificMonth}
+                      onChange={(e) =>
+                        handleFinancialMonthChange(e.target.value)
+                      }
+                      className="min-h-[38px] rounded-xl border border-slate-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                    >
+                      {availableFinancialMonths.map((monthStr) => (
+                        <option key={monthStr} value={monthStr}>
+                          {formatMonthHeading(monthStr)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <Calendar
+                  className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                  {scopedProfitMetrics.monthLabel}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <ProfitPayoutsSection
+            greenhouseId={cycle.greenhouse.id}
+            greenhouseCode={cycle.greenhouse.greenhouseCode}
+            netProfit={scopedProfitMetrics.netProfit}
+            netProfitLabel={
+              scopedProfitMetrics.isAllTime
+                ? "Cumulative Cycle Net Profit"
+                : "Monthly Net Profit"
+            }
+            netProfitDescription={
+              scopedProfitMetrics.isAllTime
+                ? "All Cycle Sales − Direct Expenses"
+                : `${scopedProfitMetrics.monthLabel}: Sales − Direct Expenses`
+            }
+            scopeBadgeLabel={`${cycle.cycleCode} · ${scopedProfitMetrics.monthLabel}`}
+            payouts={scopedProfitMetrics.payouts}
+            managers={payoutManagers}
+            currentUserRole={currentUser.role}
+            fixedCycle={{
+              id: cycle.id,
+              cycleCode: cycle.cycleCode,
+              cropName: cycle.cropName,
+              plantingDate: cycle.plantingDate,
+              status: cycle.status,
+            }}
+            onPayoutCreated={handleProfitPayoutCreated}
+            onPayoutDeleted={handleProfitPayoutDeleted}
           />
         </div>
       ) : null}
@@ -1246,6 +1493,8 @@ export function CropCycleDetailView({
           disposals={disposals}
           sales={sales}
           expenses={expenses}
+          profitPayouts={profitPayouts}
+          payoutManagers={payoutManagers}
           preparedByText={preparedByText}
         />
       ) : null}
