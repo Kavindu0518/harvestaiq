@@ -18,6 +18,11 @@ import {
   type SerializedHarvest,
   type SerializedHarvestDisposal,
 } from "@/lib/harvests-constants";
+import type {
+  ProfitPayoutManagerOption,
+  SerializedProfitPayout,
+} from "@/lib/profit-payouts-constants";
+import { computeProfitDistributionSummary } from "@/lib/profit-payouts-constants";
 import { roundCurrency, type SerializedSale } from "@/lib/sales-constants";
 import {
   formatPrintLkrWhole,
@@ -29,6 +34,7 @@ import {
   PrintLetterhead,
   PrintMetadataGrid,
   PrintPageFooter,
+  PrintProfitDistributionBlock,
   PrintSectionHeading,
   PrintSignatureBlocks,
 } from "./harvestaiq-print-report";
@@ -40,6 +46,8 @@ interface FinalCycleReportPrintDocumentProps {
   disposals: readonly SerializedHarvestDisposal[];
   sales: readonly SerializedSale[];
   expenses: readonly SerializedExpense[];
+  profitPayouts?: readonly SerializedProfitPayout[];
+  payoutManagers?: readonly ProfitPayoutManagerOption[];
   preparedByText: string;
 }
 
@@ -50,6 +58,8 @@ export function FinalCycleReportPrintDocument({
   disposals,
   sales,
   expenses,
+  profitPayouts = [],
+  payoutManagers = [],
   preparedByText,
 }: FinalCycleReportPrintDocumentProps) {
   const todayStr = getColomboTodayString();
@@ -68,6 +78,11 @@ export function FinalCycleReportPrintDocument({
   const refCode = `FINAL-${cleanGh}-${cleanCycle}`;
 
   const expenseSummary = computeExpenseSummary(expenses, todayStr);
+  const profitDistribution = computeProfitDistributionSummary({
+    netProfit: snapshot.netProfitLoss,
+    payouts: profitPayouts,
+    managers: payoutManagers,
+  });
   const effectiveCommPct =
     snapshot.grossSales > 0
       ? ((snapshot.sellerCommission / snapshot.grossSales) * 100).toFixed(1)
@@ -207,6 +222,12 @@ export function FinalCycleReportPrintDocument({
               </p>
             </div>
           </div>
+
+          <PrintProfitDistributionBlock
+            summary={profitDistribution}
+            payoutCount={profitPayouts.length}
+            periodLabel={cycle.cycleCode}
+          />
         </section>
 
         {/* 02. HARVEST BATCH SETTLEMENT & STOCK RECONCILIATION */}

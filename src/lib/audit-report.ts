@@ -18,6 +18,11 @@ import {
 } from "./crop-routine-constants";
 import { formatHarvestKg, roundHarvestKg } from "./harvests-constants";
 import { prisma } from "./prisma";
+import {
+  listAssignedManagersForGreenhouse,
+  serializeProfitPayout,
+} from "./profit-payouts";
+import { computeProfitDistributionSummary } from "./profit-payouts-constants";
 import { formatLkr, roundCurrency } from "./sales-constants";
 import { formatLocationSummary } from "./sri-lanka-locations";
 
@@ -162,6 +167,8 @@ export async function buildMonthlyAuditReport(
     salesThroughMonthEnd,
     disposalsThroughMonthEnd,
     dailyLogRows,
+    monthlyPayoutRows,
+    payoutManagers,
   ] = await Promise.all([
     cycleIds.length > 0
       ? prisma.sale.findMany({
@@ -258,6 +265,35 @@ export async function buildMonthlyAuditReport(
           },
         })
       : Promise.resolve([]),
+    prisma.profitPayout.findMany({
+      where: {
+        greenhouseId: greenhouse.id,
+        payoutDate: { gte: monthStart, lt: nextMonthStart },
+      },
+      orderBy: [{ payoutDate: "desc" }, { createdAt: "desc" }],
+      include: {
+        cropCycle: {
+          select: {
+            cycleCode: true,
+            cropName: true,
+          },
+        },
+        manager: {
+          select: {
+            id: true,
+            name: true,
+            userCode: true,
+            role: true,
+          },
+        },
+        recordedBy: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+    listAssignedManagersForGreenhouse(greenhouse.greenhouseCode),
   ]);
 
   // 02. Income Ledger
@@ -699,6 +735,12 @@ export async function buildMonthlyAuditReport(
   });
 
   const loc = formatLocationSummary(greenhouse);
+  const serializedPayouts = monthlyPayoutRows.map(serializeProfitPayout);
+  const profitDistributionSummary = computeProfitDistributionSummary({
+    netProfit: netProfitLoss,
+    payouts: serializedPayouts,
+    managers: payoutManagers,
+  });
 
   return {
     month,
@@ -731,6 +773,11 @@ export async function buildMonthlyAuditReport(
       totalExpenses,
       netProfitLoss,
       profitMarginPct,
+    },
+    profitDistribution: {
+      ...profitDistributionSummary,
+      payoutCount: serializedPayouts.length,
+      payouts: serializedPayouts,
     },
     incomeLedger: {
       items: incomeItems,

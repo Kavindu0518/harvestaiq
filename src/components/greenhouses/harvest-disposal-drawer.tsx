@@ -20,6 +20,10 @@ import { toast } from "sonner";
 import { formatCycleDate } from "@/lib/crop-cycles-constants";
 import { getColomboTodayString } from "@/lib/crop-routine-constants";
 import {
+  toCalendarDateKey,
+  validateDisposalDateOrder,
+} from "@/lib/date-integrity";
+import {
   DISPOSAL_REASON_OPTIONS,
   formatHarvestKg,
   getHarvestQualityMeta,
@@ -32,6 +36,7 @@ import {
 interface HarvestDisposalDrawerProps {
   open: boolean;
   cycleCode: string;
+  plantingDateIso?: string;
   harvest: SerializedHarvest | null;
   onClose: () => void;
   onCreated: (disposal: SerializedHarvestDisposal) => void;
@@ -42,19 +47,37 @@ const INPUT_CLASS =
 
 function HarvestDisposalDrawerInner({
   cycleCode,
+  plantingDateIso,
   harvest,
   onClose,
   onCreated,
 }: {
   cycleCode: string;
+  plantingDateIso?: string;
   harvest: SerializedHarvest;
   onClose: () => void;
   onCreated: (disposal: SerializedHarvestDisposal) => void;
 }) {
   const todayStr = useMemo(() => getColomboTodayString(), []);
   const gradeMeta = getHarvestQualityMeta(harvest.qualityGrade);
+  const harvestDateKey = useMemo(
+    () => toCalendarDateKey(harvest.harvestDate),
+    [harvest.harvestDate]
+  );
+  const plantingDateKey = useMemo(
+    () => (plantingDateIso ? toCalendarDateKey(plantingDateIso) : null),
+    [plantingDateIso]
+  );
+  const minDisposalDate = useMemo(() => {
+    if (plantingDateKey && plantingDateKey > harvestDateKey) {
+      return plantingDateKey;
+    }
+    return harvestDateKey;
+  }, [harvestDateKey, plantingDateKey]);
 
-  const [disposalDate, setDisposalDate] = useState(todayStr);
+  const [disposalDate, setDisposalDate] = useState(() =>
+    todayStr < minDisposalDate ? minDisposalDate : todayStr
+  );
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState<DisposalReason>("GIFTED");
   const [recipientOrNote, setRecipientOrNote] = useState("");
@@ -115,6 +138,15 @@ function HarvestDisposalDrawerInner({
     }
     if (disposalDate > todayStr) {
       setErrorMessage("Disposal date cannot be in the future.");
+      return;
+    }
+    const chronologicalError = validateDisposalDateOrder({
+      disposalDate,
+      harvestDate: harvest.harvestDate,
+      plantingDate: plantingDateIso,
+    });
+    if (chronologicalError) {
+      setErrorMessage(chronologicalError);
       return;
     }
 
@@ -300,12 +332,31 @@ function HarvestDisposalDrawerInner({
                   id="disposal-date-input"
                   type="date"
                   required
+                  min={minDisposalDate}
                   max={todayStr}
                   disabled={submitting}
                   value={disposalDate}
-                  onChange={(e) => setDisposalDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (nextVal && nextVal < minDisposalDate) {
+                      setDisposalDate(minDisposalDate);
+                      setErrorMessage(
+                        `Disposal date (${nextVal}) cannot be earlier than the harvest date (${minDisposalDate}).`
+                      );
+                      return;
+                    }
+                    setDisposalDate(nextVal);
+                    setErrorMessage(null);
+                  }}
                   className={INPUT_CLASS}
                 />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Earliest allowed date:{" "}
+                  <span className="font-semibold text-amber-700 dark:text-amber-300">
+                    {minDisposalDate}
+                  </span>{" "}
+                  (Harvest date)
+                </p>
               </div>
 
               <div>
@@ -450,6 +501,7 @@ export function HarvestDisposalDrawer(props: HarvestDisposalDrawerProps) {
     <HarvestDisposalDrawerInner
       key={props.harvest.id}
       cycleCode={props.cycleCode}
+      plantingDateIso={props.plantingDateIso}
       harvest={props.harvest}
       onClose={props.onClose}
       onCreated={props.onCreated}

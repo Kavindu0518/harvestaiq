@@ -16,6 +16,11 @@ import type { MonthlyAuditReportData } from "./audit-report-constants";
 import { getColomboCurrentMonth } from "./crop-routine-constants";
 import { listExpensesForGreenhouse } from "./expenses";
 import type { SerializedExpense } from "./expenses-constants";
+import { listProfitPayoutsForGreenhouse } from "./profit-payouts";
+import type {
+  ProfitPayoutManagerOption,
+  SerializedProfitPayout,
+} from "./profit-payouts-constants";
 import { prisma } from "./prisma";
 import { objectIdSchema } from "./validation";
 
@@ -272,6 +277,8 @@ export async function getGreenhouseDetailForUser(
   cycles: SerializedCropCycle[];
   generalExpenses: SerializedExpense[];
   initialAuditReport: MonthlyAuditReportData | null;
+  profitPayouts: SerializedProfitPayout[];
+  payoutManagers: ProfitPayoutManagerOption[];
 } | null> {
   if (!objectIdSchema.safeParse(greenhouseId).success) {
     return null;
@@ -316,6 +323,7 @@ export async function getGreenhouseDetailForUser(
     harvestRows,
     saleRows,
     directExpenseRows,
+    payoutData,
   ] = await Promise.all([
     prisma.cropCycle.findMany({
       where: { greenhouseId: greenhouse.id },
@@ -346,6 +354,7 @@ export async function getGreenhouseDetailForUser(
       },
       select: { cropCycleId: true, amount: true },
     }),
+    listProfitPayoutsForGreenhouse(greenhouse.id, greenhouse.greenhouseCode),
   ]);
 
   const harvestedByCycle = new Map<string, number>();
@@ -394,6 +403,8 @@ export async function getGreenhouseDetailForUser(
     cycles: serializedCycles,
     generalExpenses: generalExpenseData.expenses,
     initialAuditReport,
+    profitPayouts: payoutData.payouts,
+    payoutManagers: payoutData.managers,
   };
 }
 

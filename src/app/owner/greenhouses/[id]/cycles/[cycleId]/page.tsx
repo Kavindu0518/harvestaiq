@@ -14,6 +14,7 @@ import { listExpensesForCycle } from "@/lib/expenses";
 import { listDailyActivitiesForCycle } from "@/lib/daily-activities";
 import { listDisposalsForCycle, listHarvestsForCycle } from "@/lib/harvests";
 import { prisma } from "@/lib/prisma";
+import { listProfitPayoutsForGreenhouse } from "@/lib/profit-payouts";
 import { requirePortalSession } from "@/lib/require-route-auth";
 import { listSalesForCycle } from "@/lib/sales";
 
@@ -44,7 +45,12 @@ async function OwnerCropCycleDetailContent({
               ? "sales"
               : requestedTab === "expenses"
                 ? "expenses"
-                : "overview";
+                : requestedTab === "profit-sharing" ||
+                    requestedTab === "profit_sharing" ||
+                    requestedTab === "profits" ||
+                    requestedTab === "payouts"
+                  ? "profit-sharing"
+                  : "overview";
 
   const cycle = await getCropCycleDetailForUser(cycleId, id, {
     id: user.id,
@@ -67,6 +73,7 @@ async function OwnerCropCycleDetailContent({
     expenseData,
     activitiesData,
     allDailyLogRows,
+    payoutData,
   ] = await Promise.all([
     listCropProgressForCycle(cycle.id),
     ensureAndGetRoutineForMonth(cycle.id, currentMonth),
@@ -78,6 +85,11 @@ async function OwnerCropCycleDetailContent({
     prisma.cropDailyLog.findMany({
       where: { cropCycleId: cycle.id },
     }),
+    listProfitPayoutsForGreenhouse(
+      cycle.greenhouseId,
+      cycle.greenhouse.greenhouseCode,
+      cycle.id
+    ),
   ]);
 
   const completionSnapshot = computeCycleCompletionSnapshotFromRecords({
@@ -109,6 +121,8 @@ async function OwnerCropCycleDetailContent({
         initialSales={salesData.sales}
         initialExpenses={expenseData.expenses}
         initialActivities={activitiesData.activities}
+        initialProfitPayouts={payoutData.payouts}
+        payoutManagers={payoutData.managers}
         initialCompletionSnapshot={completionSnapshot}
         initialTab={initialTab}
         currentUser={{

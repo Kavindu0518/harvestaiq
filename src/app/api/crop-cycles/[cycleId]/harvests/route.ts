@@ -12,6 +12,7 @@ import {
   type HarvestActor,
 } from "@/lib/harvests";
 import { prisma } from "@/lib/prisma";
+import { validateHarvestDateOrder } from "@/lib/date-integrity";
 import { objectIdSchema } from "@/lib/validation";
 
 async function resolveAuthorizedCycle(
@@ -34,6 +35,7 @@ async function resolveAuthorizedCycle(
       id: true,
       cycleCode: true,
       cropName: true,
+      plantingDate: true,
       status: true,
       greenhouse: {
         select: {
@@ -157,6 +159,14 @@ export async function POST(
     }
 
     const data = parsed.data;
+    const dateError = validateHarvestDateOrder({
+      harvestDate: data.harvestDate,
+      plantingDate: cycle.plantingDate,
+    });
+    if (dateError) {
+      return NextResponse.json({ error: dateError }, { status: 400 });
+    }
+
     let created = null;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {

@@ -12,6 +12,7 @@ import {
 import { roundHarvestKg } from "@/lib/harvests-constants";
 import { prisma } from "@/lib/prisma";
 import { OVERSELL_TOLERANCE_KG } from "@/lib/sales";
+import { validateDisposalDateOrder } from "@/lib/date-integrity";
 import { objectIdSchema } from "@/lib/validation";
 
 export async function POST(
@@ -47,6 +48,7 @@ export async function POST(
           select: {
             id: true,
             cycleCode: true,
+            plantingDate: true,
             status: true,
             greenhouse: {
               select: {
@@ -109,6 +111,15 @@ export async function POST(
     }
 
     const data = parsed.data;
+    const dateError = validateDisposalDateOrder({
+      disposalDate: data.disposalDate,
+      harvestDate: harvest.harvestDate,
+      plantingDate: harvest.cropCycle.plantingDate,
+    });
+    if (dateError) {
+      return NextResponse.json({ error: dateError }, { status: 400 });
+    }
+
     const { soldQuantity, disposedQuantity } =
       await getAllocatedStockForHarvest(harvest.id);
     const remainingQuantity = Math.max(

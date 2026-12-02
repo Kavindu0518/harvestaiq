@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  BadgePercent,
   Building2,
   CalendarClock,
   Camera,
@@ -333,6 +334,14 @@ function GreenhouseLeftSidebarInner({
     if (rawTabParam === "schedule" || rawTabParam === "routine") {
       return "routine";
     }
+    if (
+      rawTabParam === "profit-sharing" ||
+      rawTabParam === "profit_sharing" ||
+      rawTabParam === "profits" ||
+      rawTabParam === "payouts"
+    ) {
+      return "profit-sharing";
+    }
     return rawTabParam || "overview";
   }, [urlMatch.cycleId, rawTabParam]);
 
@@ -450,6 +459,16 @@ function GreenhouseLeftSidebarInner({
         href: cyclePrefix ? `${cyclePrefix}?tab=expenses` : null,
         icon: Receipt,
         isActive: isSelectedCycleRoute && normalizedCycleTab === "expenses",
+        disabled: !cyclePrefix,
+        disabledTooltip: noCycleTooltip,
+      },
+      {
+        key: "profit-sharing",
+        label: "Profit Sharing",
+        href: cyclePrefix ? `${cyclePrefix}?tab=profit-sharing` : null,
+        icon: BadgePercent,
+        isActive:
+          isSelectedCycleRoute && normalizedCycleTab === "profit-sharing",
         disabled: !cyclePrefix,
         disabledTooltip: noCycleTooltip,
       },

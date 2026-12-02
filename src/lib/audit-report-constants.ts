@@ -1,3 +1,8 @@
+import type {
+  ManagerPayoutShare,
+  SerializedProfitPayout,
+} from "./profit-payouts-constants";
+
 export interface AuditActiveCycleMeta {
   id: string;
   cycleCode: string;
@@ -122,6 +127,15 @@ export interface AuditObservationItem {
   text: string;
 }
 
+export interface AuditProfitDistribution {
+  netProfit: number;
+  totalDistributed: number;
+  remainingProfit: number;
+  payoutCount: number;
+  managerShares: ManagerPayoutShare[];
+  payouts: SerializedProfitPayout[];
+}
+
 export interface MonthlyAuditReportData {
   month: string;
   monthLabel: string;
@@ -145,6 +159,7 @@ export interface MonthlyAuditReportData {
   };
   activeCropCycles: AuditActiveCycleMeta[];
   financialSummary: AuditFinancialSummary;
+  profitDistribution: AuditProfitDistribution;
   incomeLedger: {
     items: AuditIncomeItem[];
     totals: AuditIncomeTotals;

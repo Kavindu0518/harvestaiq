@@ -21,6 +21,7 @@ import {
   PrintLetterhead,
   PrintMetadataGrid,
   PrintPageFooter,
+  PrintProfitDistributionBlock,
   PrintSectionHeading,
   PrintSignatureBlocks,
 } from "./harvestaiq-print-report";
@@ -230,6 +231,12 @@ export function MonthlyAuditPrintDocument({
               </p>
             </div>
           </div>
+
+          <PrintProfitDistributionBlock
+            summary={report.profitDistribution}
+            payoutCount={report.profitDistribution.payoutCount}
+            periodLabel={report.monthLabel}
+          />
         </section>
 
         {/* 02. INCOME LEDGER — SALES (SAL) */}

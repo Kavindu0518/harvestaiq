@@ -17,6 +17,7 @@ import {
   Sprout,
 } from "lucide-react";
 import { toast } from "sonner";
+import type { Role } from "@prisma/client";
 import type { MonthlyAuditReportData } from "@/lib/audit-report-constants";
 import {
   CROP_CYCLE_STATUS_BADGE_CLASSES,
@@ -27,6 +28,11 @@ import {
   type SerializedCropCycle,
 } from "@/lib/crop-cycles-constants";
 import { formatHarvestKg } from "@/lib/harvests-constants";
+import {
+  sortProfitPayoutsDescending,
+  type ProfitPayoutManagerOption,
+  type SerializedProfitPayout,
+} from "@/lib/profit-payouts-constants";
 import { formatLkr, roundCurrency } from "@/lib/sales-constants";
 import type { SerializedGreenhouse } from "@/lib/greenhouses";
 import type { SerializedExpense } from "@/lib/expenses-constants";
@@ -42,6 +48,7 @@ import { PageHeroBanner } from "@/components/ui/page-hero-banner";
 import { GreenhouseDrawer } from "./greenhouse-drawer";
 import { GreenhouseGeneralExpenses } from "./greenhouse-general-expenses";
 import { MonthlyAuditReportView } from "./monthly-audit-report-view";
+import { ProfitPayoutsSection } from "./profit-payouts-section";
 import { StartCropCycleDrawer } from "./start-crop-cycle-drawer";
 
 type GreenhouseTabKey = "cycles" | "expenses" | "audit";
@@ -51,6 +58,9 @@ interface GreenhouseDetailViewProps {
   initialCycles: SerializedCropCycle[];
   initialGeneralExpenses: SerializedExpense[];
   initialAuditReport: MonthlyAuditReportData | null;
+  initialProfitPayouts?: SerializedProfitPayout[];
+  payoutManagers?: ProfitPayoutManagerOption[];
+  currentUserRole?: Role;
   initialTab?: GreenhouseTabKey;
   basePath: "/owner/greenhouses" | "/manager/greenhouses";
 }
@@ -76,6 +86,9 @@ export function GreenhouseDetailView({
   initialCycles,
   initialGeneralExpenses,
   initialAuditReport,
+  initialProfitPayouts = [],
+  payoutManagers = [],
+  currentUserRole,
   initialTab = "cycles",
   basePath,
 }: GreenhouseDetailViewProps) {
@@ -105,6 +118,50 @@ export function GreenhouseDetailView({
   const [auditRefreshSignal, setAuditRefreshSignal] = useState(0);
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
   const [startCycleOpen, setStartCycleOpen] = useState(false);
+  const [profitPayouts, setProfitPayouts] = useState<SerializedProfitPayout[]>(
+    () => sortProfitPayoutsDescending(initialProfitPayouts)
+  );
+
+  const greenhouseNetProfit = useMemo(() => {
+    const cycleNetTotal = cycles.reduce(
+      (sum, cycle) => sum + (cycle.financialSummary?.netProfitLoss ?? 0),
+      0
+    );
+    const generalExpenseTotal = initialGeneralExpenses.reduce(
+      (sum, exp) => sum + exp.amount,
+      0
+    );
+    return roundCurrency(cycleNetTotal - generalExpenseTotal);
+  }, [cycles, initialGeneralExpenses]);
+
+  const payoutCycleOptions = useMemo(
+    () =>
+      cycles.map((c) => ({
+        id: c.id,
+        cycleCode: c.cycleCode,
+        cropName: c.cropName,
+        plantingDate: c.plantingDate,
+        status: c.status,
+      })),
+    [cycles]
+  );
+
+  function handleProfitPayoutCreated(created: SerializedProfitPayout) {
+    setProfitPayouts((prev) =>
+      sortProfitPayoutsDescending([
+        created,
+        ...prev.filter((item) => item.id !== created.id),
+      ])
+    );
+    setAuditRefreshSignal((n) => n + 1);
+    router.refresh();
+  }
+
+  function handleProfitPayoutDeleted(deleted: SerializedProfitPayout) {
+    setProfitPayouts((prev) => prev.filter((item) => item.id !== deleted.id));
+    setAuditRefreshSignal((n) => n + 1);
+    router.refresh();
+  }
 
   const activeCycle = useMemo(
     () => cycles.find((cycle) => cycle.status === "ACTIVE") ?? null,
@@ -826,6 +883,19 @@ export function GreenhouseDetailView({
           </>
         )}
         </section>
+
+        {/* Profit Sharing & Manager Payouts */}
+        <ProfitPayoutsSection
+          greenhouseId={greenhouse.id}
+          greenhouseCode={greenhouse.greenhouseCode}
+          netProfit={greenhouseNetProfit}
+          payouts={profitPayouts}
+          managers={payoutManagers}
+          currentUserRole={currentUserRole}
+          cycleOptions={payoutCycleOptions}
+          onPayoutCreated={handleProfitPayoutCreated}
+          onPayoutDeleted={handleProfitPayoutDeleted}
+        />
       </div>
 
       {/* Tab 2: General & Overhead Expenses */}

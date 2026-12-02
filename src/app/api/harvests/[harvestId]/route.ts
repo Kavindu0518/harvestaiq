@@ -10,6 +10,7 @@ import {
 } from "@/lib/harvests";
 import { roundHarvestKg } from "@/lib/harvests-constants";
 import { prisma } from "@/lib/prisma";
+import { validateHarvestDateOrder } from "@/lib/date-integrity";
 import { objectIdSchema } from "@/lib/validation";
 
 async function resolveMutableHarvest(
@@ -32,11 +33,13 @@ async function resolveMutableHarvest(
     select: {
       id: true,
       harvestCode: true,
+      harvestDate: true,
       harvestQuantity: true,
       cropCycle: {
         select: {
           id: true,
           cycleCode: true,
+          plantingDate: true,
           status: true,
           greenhouse: {
             select: {
@@ -132,15 +135,29 @@ export async function PATCH(
     const [linkedSales, linkedDisposals] = await Promise.all([
       prisma.sale.findMany({
         where: { harvestId: resolved.harvest.id },
-        select: { saleCode: true, soldQuantity: true },
+        select: { saleCode: true, soldQuantity: true, saleDate: true },
         orderBy: { saleCode: "asc" },
       }),
       prisma.harvestDisposal.findMany({
         where: { harvestId: resolved.harvest.id },
-        select: { disposalCode: true, quantity: true },
+        select: { disposalCode: true, quantity: true, disposalDate: true },
         orderBy: { disposalCode: "asc" },
       }),
     ]);
+
+    if (data.harvestDate !== undefined) {
+      const dateError = validateHarvestDateOrder({
+        harvestDate: data.harvestDate,
+        plantingDate: resolved.harvest.cropCycle.plantingDate,
+        linkedEventDates: [
+          ...linkedSales.map((s) => s.saleDate),
+          ...linkedDisposals.map((d) => d.disposalDate),
+        ],
+      });
+      if (dateError) {
+        return NextResponse.json({ error: dateError }, { status: 400 });
+      }
+    }
 
     const alreadySoldKg = roundHarvestKg(
       linkedSales.reduce((sum, s) => sum + s.soldQuantity, 0)

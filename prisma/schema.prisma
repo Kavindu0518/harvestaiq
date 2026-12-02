@@ -57,6 +57,8 @@ enum AuthEventType {
   GREENHOUSE_EXPENSE_RECORDED
   EXPENSE_UPDATED
   EXPENSE_DELETED
+  PROFIT_PAYOUT_RECORDED
+  PROFIT_PAYOUT_DELETED
 }
 
 model User {
@@ -81,6 +83,8 @@ model User {
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
   auditLogs               AuthAuditLog[]
+  profitPayoutsReceived   ProfitPayout[] @relation("ProfitPayoutManager")
+  profitPayoutsRecorded   ProfitPayout[] @relation("ProfitPayoutRecorder")
 }
 
 model PasswordResetToken {
@@ -143,6 +147,7 @@ model Greenhouse {
   // Crop History
   cropCycles      CropCycle[]
   expenses        Expense[]
+  profitPayouts   ProfitPayout[]
 
   @@index([status])
   @@map("greenhouses")
@@ -192,6 +197,7 @@ model CropCycle {
   disposals           HarvestDisposal[]
   sales               Sale[]
   expenses            Expense[]
+  profitPayouts       ProfitPayout[]
 
   @@index([greenhouseId, status])
   @@index([greenhouseId, plantingDate])
@@ -484,4 +490,25 @@ model DailyActivity {
   @@index([cropCycleId, activityDate])
   @@index([activityDate])
   @@map("daily_activities")
+}
+
+model ProfitPayout {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  greenhouseId String     @db.ObjectId
+  greenhouse   Greenhouse @relation(fields: [greenhouseId], references: [id], onDelete: Cascade)
+  cropCycleId  String?    @db.ObjectId
+  cropCycle    CropCycle? @relation(fields: [cropCycleId], references: [id], onDelete: Cascade)
+  managerId    String     @db.ObjectId
+  manager      User       @relation("ProfitPayoutManager", fields: [managerId], references: [id], onDelete: Restrict)
+  amount       Float
+  payoutDate   DateTime
+  notes        String?
+  recordedById String     @db.ObjectId
+  recordedBy   User       @relation("ProfitPayoutRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now())
+
+  @@index([greenhouseId, payoutDate])
+  @@index([cropCycleId, payoutDate])
+  @@index([managerId])
+  @@map("profit_payouts")
 }

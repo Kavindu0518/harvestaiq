@@ -251,14 +251,38 @@ export function CropHarvestsView({
   );
 
   const linkedSalesByHarvestId = useMemo(() => {
-    const map = new Map<string, { saleCode: string; soldQuantity: number }[]>();
+    const map = new Map<
+      string,
+      { saleCode: string; soldQuantity: number; saleDate: string }[]
+    >();
     for (const s of sales) {
       const list = map.get(s.harvestId) ?? [];
-      list.push({ saleCode: s.saleCode, soldQuantity: s.soldQuantity });
+      list.push({
+        saleCode: s.saleCode,
+        soldQuantity: s.soldQuantity,
+        saleDate: s.saleDate,
+      });
       map.set(s.harvestId, list);
     }
     return map;
   }, [sales]);
+
+  const linkedDisposalsByHarvestId = useMemo(() => {
+    const map = new Map<
+      string,
+      { disposalCode: string; quantity: number; disposalDate: string }[]
+    >();
+    for (const d of disposals) {
+      const list = map.get(d.harvestId) ?? [];
+      list.push({
+        disposalCode: d.disposalCode,
+        quantity: d.quantity,
+        disposalDate: d.disposalDate,
+      });
+      map.set(d.harvestId, list);
+    }
+    return map;
+  }, [disposals]);
 
   const gradeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -1226,11 +1250,17 @@ export function CropHarvestsView({
         cycleId={cycleId}
         cycleCode={cycleCode}
         cropName={cropName}
+        plantingDateIso={plantingDateIso}
         editingHarvest={effectiveEditingHarvest}
         pendingDraft={pendingHarvestEdit}
         linkedSales={
           effectiveEditingHarvest
             ? (linkedSalesByHarvestId.get(effectiveEditingHarvest.id) ?? [])
+            : []
+        }
+        linkedDisposals={
+          effectiveEditingHarvest
+            ? (linkedDisposalsByHarvestId.get(effectiveEditingHarvest.id) ?? [])
             : []
         }
         onStartAdjustSales={(draft) => {
@@ -1251,6 +1281,7 @@ export function CropHarvestsView({
       <HarvestDisposalDrawer
         open={Boolean(disposalTargetHarvest)}
         cycleCode={cycleCode}
+        plantingDateIso={plantingDateIso}
         harvest={disposalTargetHarvest}
         onClose={() => setDisposalTargetHarvest(null)}
         onCreated={handleDisposalSaved}
